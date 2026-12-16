@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getStripe } from "@/lib/stripe";
+import { isLive, pickSubscription } from "@/lib/subscription";
 
 /** The Stripe customer for a user, created (and remembered) on first use. */
 export async function customerFor(userId: string, email: string | undefined): Promise<string> {
@@ -23,36 +24,71 @@ export async function customerFor(userId: string, email: string | undefined): Pr
   return customer.id;
 }
 
-/** Mirror a Stripe subscription into our subscriptions table. Returns the user id. */
-export async function syncSubscription(sub: Stripe.Subscription): Promise<string | null> {
-  const service = createServiceClient();
-  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
-
-  let userId: string | null = sub.metadata?.user_id ?? null;
-  if (!userId) {
-    const { data } = await service.from("subscriptions").select("user_id").eq("stripe_customer_id", customerId).maybeSingle();
-    userId = (data?.user_id as string | undefined) ?? null;
+async function customerSubscriptions(customerId: string): Promise<Stripe.Subscription[]> {
+  const subs: Stripe.Subscription[] = [];
+  for await (const sub of getStripe().subscriptions.list({ customer: customerId, status: "all", limit: 100 })) {
+    subs.push(sub);
   }
+  return subs;
+}
+
+/** Whose customer this is: our own record first, then the metadata Checkout or an admin set. */
+async function userForCustomer(customerId: string, subs: Stripe.Subscription[]): Promise<string | null> {
+  const service = createServiceClient();
+  const { data } = await service.from("subscriptions").select("user_id").eq("stripe_customer_id", customerId).maybeSingle();
+  if (data?.user_id) return data.user_id as string;
+
+  const fromSub = subs.map((s) => s.metadata?.user_id).find(Boolean);
+  if (fromSub) return fromSub;
+
+  const customer = await getStripe().customers.retrieve(customerId);
+  return customer.deleted ? null : customer.metadata?.user_id || null;
+}
+
+/**
+ * Rebuild a customer's row from everything Stripe has for them right now, so
+ * the result doesn't depend on which webhook arrived first or whether the
+ * customer has more than one subscription. Null when the customer can't be
+ * matched to a user.
+ */
+export async function syncCustomer(customerId: string): Promise<{ userId: string; liveCount: number } | null> {
+  const subs = await customerSubscriptions(customerId);
+  const userId = await userForCustomer(customerId, subs);
   if (!userId) {
     console.error("[billing] no user for Stripe customer", customerId);
     return null;
   }
 
-  const item = sub.items.data[0];
+  const sub = pickSubscription(subs);
+  const item = sub?.items.data[0];
   const periodEnd = item?.current_period_end ?? null;
-  const { error } = await service.from("subscriptions").upsert(
-    {
-      user_id: userId,
-      stripe_customer_id: customerId,
-      stripe_subscription_id: sub.id,
-      status: sub.status,
-      price_id: item?.price?.id ?? null,
-      current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
-      cancel_at_period_end: sub.cancel_at_period_end || sub.cancel_at != null,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" },
-  );
+  const { error } = await createServiceClient()
+    .from("subscriptions")
+    .upsert(
+      {
+        user_id: userId,
+        stripe_customer_id: customerId,
+        stripe_subscription_id: sub?.id ?? null,
+        status: sub?.status ?? "inactive",
+        price_id: item?.price?.id ?? null,
+        current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+        cancel_at_period_end: sub ? sub.cancel_at_period_end || sub.cancel_at != null : false,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
   if (error) throw new Error(`Saving subscription failed: ${error.message}`);
-  return userId;
+
+  const liveCount = subs.filter((s) => isLive(s.status)).length;
+  if (liveCount > 1) {
+    // Two checkouts completed at once and Stripe is billing both: refund one by hand.
+    console.error("[billing] customer has more than one live subscription", customerId, liveCount);
+  }
+  return { userId, liveCount };
+}
+
+/** True when Stripe is already billing this customer. */
+export async function hasLiveSubscription(customerId: string): Promise<boolean> {
+  const subs = await customerSubscriptions(customerId);
+  return subs.some((s) => isLive(s.status));
 }
