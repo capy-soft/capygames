@@ -83,8 +83,11 @@ export default async function PlayPage({ params }: Props) {
       gameStatus = progress.status as "in_progress" | "solved";
       if (progress.status === "solved") {
         solvedSeconds = progress.duration_seconds ?? null;
-        const sol = puzzle.solution as { answer?: string } | null;
-        solvedAnswer = sol?.answer ?? null;
+        const sol = puzzle.solution as { answer?: unknown } | null;
+        const ans = sol?.answer;
+        if (ans != null) {
+          solvedAnswer = typeof ans === "string" ? ans : JSON.stringify(ans);
+        }
       }
     }
 

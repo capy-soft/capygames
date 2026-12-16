@@ -1,0 +1,164 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0 40px;
+  gap: 18px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.board {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.grid {
+  --kc: min(56px, calc((100vw - 80px) / 5));
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), var(--kc));
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.cell {
+  width: var(--kc);
+  height: var(--kc);
+  box-sizing: border-box;
+  border-right: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+  position: relative;
+}
+
+/* ---- black cell ---- */
+.cell.black {
+  background: var(--ink);
+}
+
+/* ---- clue cell (diagonal + numbers) ---- */
+.cell.clue {
+  background: var(--ink);
+  /* --paper is dark in dark mode and light in light mode, so it always contrasts --ink */
+  color: var(--paper);
+}
+
+.slash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* down clue: top-right (above the diagonal — applies to the column below) */
+.downNum {
+  position: absolute;
+  right: 7%;
+  top: 4%;
+  font-size: calc(var(--kc) * 0.27);
+  color: currentColor;
+  opacity: 0.75;
+  font-weight: 700;
+  font-family: var(--kaku);
+  line-height: 1;
+}
+
+/* across clue: bottom-left (below the diagonal — applies to the row to the right) */
+.acrossNum {
+  position: absolute;
+  left: 7%;
+  bottom: 4%;
+  font-size: calc(var(--kc) * 0.27);
+  color: currentColor;
+  opacity: 0.75;
+  font-weight: 700;
+  font-family: var(--kaku);
+  line-height: 1;
+}
+
+/* ---- answer cell ---- */
+.cell.answer {
+  background: var(--paper);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-family: var(--maru);
+  font-weight: 700;
+  font-size: calc(var(--kc) * 0.5);
+  color: var(--yuzu-deep);
+  font-variant-numeric: tabular-nums;
+  transition: background 0.08s;
+}
+
+.cell.answer.sel {
+  background: var(--yuzu-wash);
+  box-shadow: inset 0 0 0 2.5px var(--yuzu);
+}
+
+.cell.answer.peer {
+  background: var(--yuzu-wash-2);
+}
+
+.cell.answer.bad {
+  color: #D5573B;
+}
+
+/* ---- toolbar ---- */
+.toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.toolBtn {
+  font-family: var(--kaku);
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.toolBtn:hover:not(:disabled) {
+  background: var(--yuzu-wash-2);
+  border-color: var(--yuzu);
+  color: var(--ink);
+}
+
+.toolBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ---- win banner ---- */
+.winBanner {
+  text-align: center;
+  padding: 18px 24px;
+  background: var(--yuzu-wash);
+  border: 1px solid var(--yuzu);
+  border-radius: var(--radius-sm);
+  font-family: var(--kaku);
+  color: var(--yuzu-deep);
+  font-size: 0.95rem;
+  font-weight: 600;
+  max-width: 340px;
+}
+
+.winBanner strong {
+  display: block;
+  font-family: var(--maru);
+  font-size: 1.1rem;
+  margin-bottom: 4px;
+}

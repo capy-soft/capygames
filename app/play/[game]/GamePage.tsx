@@ -7,6 +7,10 @@ import GameClock from "@/components/GameClock";
 import ThemeToggle from "@/components/ThemeToggle";
 import Sudoku from "@/components/games/Sudoku";
 import Nonogram from "@/components/games/Nonogram";
+import Kakuro from "@/components/games/Kakuro";
+import Bridges from "@/components/games/Bridges";
+import type { KCell } from "@/lib/games/kakuro";
+import type { Island } from "@/lib/games/bridges";
 import { getGuestProgress, setGuestProgress } from "@/lib/guestProgress";
 import styles from "./GamePage.module.css";
 
@@ -168,7 +172,35 @@ export default function GamePage({
         />
       )}
 
-      {gameReady && game !== "sudoku" && game !== "nonogram" && game !== "nonomini" && (
+      {gameReady && game === "kakuro" && (
+        <Kakuro
+          puzzleId={puzzleId}
+          cells={(puzzleData as { cells: KCell[][] }).cells}
+          startedAt={startedAt}
+          initialSolved={status === "solved"}
+          solvedSeconds={solvedSeconds}
+          solvedAnswer={solvedAnswer}
+          onSolve={handleSolve}
+        />
+      )}
+
+      {gameReady && game === "bridges" && (() => {
+        const bd = puzzleData as { islands: Island[]; w: number; h: number };
+        return (
+          <Bridges
+            puzzleId={puzzleId}
+            islands={bd.islands}
+            w={bd.w}
+            h={bd.h}
+            startedAt={startedAt}
+            initialSolved={status === "solved"}
+            solvedSeconds={solvedSeconds}
+            onSolve={handleSolve}
+          />
+        );
+      })()}
+
+      {gameReady && game !== "sudoku" && game !== "nonogram" && game !== "nonomini" && game !== "kakuro" && game !== "bridges" && (
         <div style={{ padding: "2rem", textAlign: "center", fontFamily: "var(--kaku)", color: "var(--ink-soft)" }}>
           {gameName} coming soon.
         </div>

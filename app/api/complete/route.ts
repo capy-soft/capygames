@@ -2,6 +2,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { createClient } from "@/lib/supabase/server";
 import { checkWin as sudokuCheckWin } from "@/lib/games/sudoku";
 import { checkWin as nonogramCheckWin } from "@/lib/games/nonogram";
+import { checkWin as kakuroCheckWin } from "@/lib/games/kakuro";
+import { checkWin as bridgesCheckWin, Island } from "@/lib/games/bridges";
 import { todayUTC } from "@/lib/daily";
 import { NextResponse } from "next/server";
 
@@ -24,7 +26,7 @@ export async function POST(request: Request) {
   const service = createServiceClient();
   const { data: puzzle, error } = await service
     .from("puzzles")
-    .select("id, game, play_date, solution")
+    .select("id, game, play_date, solution, data")
     .eq("game", game)
     .eq("play_date", todayUTC())
     .single();
@@ -34,7 +36,7 @@ export async function POST(request: Request) {
   }
 
   // Validate submission
-  const valid = validateSubmission(game, submission, puzzle.solution);
+  const valid = validateSubmission(game, submission, puzzle.solution, puzzle.data);
   if (!valid) {
     return NextResponse.json({ error: "Incorrect solution" }, { status: 400 });
   }
@@ -101,7 +103,8 @@ export async function POST(request: Request) {
 function validateSubmission(
   game: string,
   submission: unknown,
-  solution: unknown
+  solution: unknown,
+  puzzleData?: unknown
 ): boolean {
   const sol = solution as Record<string, string>;
 
@@ -116,6 +119,22 @@ function validateSubmission(
     if (!Array.isArray(submission)) return false;
     if (!sol?.answer) return false;
     return nonogramCheckWin(submission as number[], sol.answer);
+  }
+
+  if (game === "kakuro") {
+    if (!Array.isArray(submission)) return false;
+    const answer = (solution as { answer?: (number | null)[][] })?.answer;
+    if (!answer) return false;
+    return kakuroCheckWin(submission as (number | null)[][], answer);
+  }
+
+  if (game === "bridges") {
+    const islands = (puzzleData as { islands?: Island[] } | null)?.islands;
+    if (!islands) return false;
+    return bridgesCheckWin(
+      submission as { a: number; b: number; count: number }[],
+      islands
+    );
   }
 
   return false;
