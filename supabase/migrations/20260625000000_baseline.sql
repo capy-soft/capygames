@@ -1,7 +1,6 @@
--- ============================================================
--- Capygames schema
--- Apply via Supabase Studio SQL editor or `supabase db push`
--- ============================================================
+-- Baseline: the schema as it stood in production on 2026-12-16, before
+-- migrations were tracked. Already applied there; scripts/migrate.ts marks it
+-- applied without running it (--baseline).
 
 create table profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -150,3 +149,4 @@ begin
   return cur;
 end;
 $$ language plpgsql;
+

@@ -8,15 +8,15 @@ import styles from "./Nonogram.module.css";
 interface Props {
   puzzleId: number;
   clues: { rows: number[][]; cols: number[][] };
-  startedAt: number | null;
+  /** The puzzle time to show (the play page owns the clock). */
+  seconds: number;
   initialSolved?: boolean;
-  solvedSeconds?: number | null;
   solvedAnswer?: string | null;
   glyph?: string;
-  onSolve?: (seconds: number, assisted: boolean, submission: number[]) => void;
+  onSolve?: (assisted: boolean, submission: number[]) => void;
 }
 
-export default function Nonogram({ puzzleId, clues, startedAt, initialSolved = false, solvedSeconds, solvedAnswer, onSolve }: Props) {
+export default function Nonogram({ puzzleId, clues, seconds, initialSolved = false, solvedAnswer, onSolve }: Props) {
   const N = clues.rows.length;
   const BOARD_KEY = `cg_board_${puzzleId}`;
 
@@ -149,11 +149,10 @@ export default function Nonogram({ puzzleId, clues, startedAt, initialSolved = f
     if (!solvedRef.current && isComplete(liveGridRef.current, clues.rows, clues.cols)) {
       solvedRef.current = true;
       setSolved(true);
-      const elapsed = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
-      onSolve?.(elapsed, false, [...liveGridRef.current]);
+      onSolve?.(false, [...liveGridRef.current]);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clues.rows, clues.cols, startedAt, onSolve]);
+  }, [clues.rows, clues.cols, onSolve]);
 
   useEffect(() => {
     window.addEventListener("pointerup", endStroke);
@@ -179,11 +178,6 @@ export default function Nonogram({ puzzleId, clues, startedAt, initialSolved = f
     liveGridRef.current = empty;
     setGrid([...empty]);
   }
-
-  // Time to display: prefer live startedAt, fall back to DB value when revisiting from a new session
-  const elapsed = startedAt
-    ? Math.floor((Date.now() - startedAt) / 1000)
-    : solvedSeconds ?? 0;
 
   // Hide the board only if solved with no state to display (no localStorage AND no solvedAnswer)
   const hasBoard = !initialSolved || grid.some((v) => v !== 0);
@@ -286,7 +280,7 @@ export default function Nonogram({ puzzleId, clues, startedAt, initialSolved = f
       {solved && (
         <div className={styles.winBanner}>
           <strong>Puzzle solved!</strong>
-          {fmt(elapsed)}
+          {fmt(seconds)}
         </div>
       )}
     </div>

@@ -1,33 +1,7 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
 import { fmt } from "@/lib/daily";
 
-interface Props {
-  startedAt: number | null; // Date.now() when started, null if not yet
-  paused?: boolean;
-}
-
-export default function GameClock({ startedAt, paused }: Props) {
-  const [display, setDisplay] = useState("0:00");
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    if (!startedAt) return;
-
-    const tick = () => setDisplay(fmt(Math.floor((Date.now() - startedAt) / 1000)));
-    tick(); // always snapshot immediately, even when paused
-
-    if (!paused) {
-      intervalRef.current = setInterval(tick, 500);
-    }
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [startedAt, paused]);
-
+/** Shows the puzzle's time. The play page owns the clock (usePuzzleTimer). */
+export default function GameClock({ seconds }: { seconds: number }) {
   return (
     <span
       style={{
@@ -37,7 +11,7 @@ export default function GameClock({ startedAt, paused }: Props) {
         color: "var(--ink-soft)",
       }}
     >
-      {display}
+      {fmt(seconds)}
     </span>
   );
 }

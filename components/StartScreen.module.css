@@ -153,3 +153,21 @@
 .backLink:hover {
   color: var(--ink-soft);
 }
+
+.guestNote {
+  font-family: var(--kaku);
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  margin: -6px 0 14px;
+}
+
+.guestNote a {
+  color: var(--yuzu-deep);
+  font-weight: 600;
+}
+
+.howTo {
+  color: var(--yuzu-deep);
+  font-weight: 600;
+  white-space: nowrap;
+}

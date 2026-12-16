@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Zen_Maru_Gothic, Zen_Kaku_Gothic_New } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
+import TimeZoneSync from "@/components/TimeZoneSync";
 
 const zenMaru = Zen_Maru_Gothic({
   weight: ["500", "700"],
@@ -16,18 +20,18 @@ const zenKaku = Zen_Kaku_Gothic_New({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://capygames.app";
 const DESCRIPTION =
-  "Five free daily puzzle games — Nonogram, Nonomini, Sudoku, Bridges, and Kakuro. A new puzzle every day.";
+  "Daily Nonogram, Sudoku, Kakuro, Bridges and Nonomini puzzles. Play in your browser and track your times and streaks.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Capygames",
+    default: "Capygames — Daily Nonogram, Sudoku, Kakuro & Bridges Puzzles",
     template: "%s · Capygames",
   },
   description: DESCRIPTION,
-  keywords: ["nonogram", "nonomini", "sudoku", "kakuro", "bridges", "daily puzzle", "puzzle game"],
+  keywords: ["daily nonogram", "daily sudoku", "kakuro online", "hashiwokakero", "bridges puzzle", "picross", "daily puzzle", "logic puzzles", "free puzzle games"],
+  applicationName: "Capygames",
   authors: [{ name: "Capysoft" }],
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
@@ -36,13 +40,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Capygames",
-    title: "Capygames — Daily Puzzle Games",
+    title: "Capygames — Daily Logic Puzzles",
     description: DESCRIPTION,
     url: SITE_URL,
   },
   twitter: {
-    card: "summary",
-    title: "Capygames — Daily Puzzle Games",
+    card: "summary_large_image",
+    title: "Capygames — Daily Logic Puzzles",
     description: DESCRIPTION,
   },
   robots: { index: true, follow: true },
@@ -61,7 +65,12 @@ export default function RootLayout({
         {/* Anti-FOUC: apply stored theme before first paint */}
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('capygames-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}` }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <TimeZoneSync />
+        <Analytics />
+        <SpeedInsights />
+      </body>
     </html>
   );
 }

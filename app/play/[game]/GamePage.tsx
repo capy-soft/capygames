@@ -4,10 +4,17 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import StartScreen from "@/components/StartScreen";
 import GameClock from "@/components/GameClock";
+import { usePuzzleTimer, stopTimer, seedTimer, timerStarted } from "@/components/usePuzzleTimer";
 import ThemeToggle from "@/components/ThemeToggle";
 import Sudoku from "@/components/games/Sudoku";
 import Nonogram from "@/components/games/Nonogram";
+import Kakuro from "@/components/games/Kakuro";
+import Bridges from "@/components/games/Bridges";
+import type { KCell } from "@/lib/games/kakuro";
+import type { Island } from "@/lib/games/bridges";
 import { getGuestProgress, setGuestProgress } from "@/lib/guestProgress";
+import { trackEvent } from "@/lib/analytics";
+import type { Tier } from "@/lib/viewer";
 import styles from "./GamePage.module.css";
 
 interface Props {
@@ -21,7 +28,10 @@ interface Props {
   dailyNumber: number;
   streak: number;
   bestSeconds: number | null;
-  isAuthenticated: boolean;
+  tier: Tier;
+  isArchive: boolean;
+  /** The puzzle's UTC date (YYYY-MM-DD) — today, or a past day in the archive. */
+  playDate: string;
   initialStatus: "new" | "in_progress" | "solved";
   solvedSeconds?: number | null;
   solvedAnswer?: string | null;
@@ -30,62 +40,61 @@ interface Props {
 export default function GamePage({
   game, gameName, gameJp, glyph, rule,
   puzzleId, puzzleData, dailyNumber, streak, bestSeconds,
-  isAuthenticated, initialStatus, solvedSeconds, solvedAnswer,
+  tier, isArchive, playDate, initialStatus, solvedSeconds, solvedAnswer,
 }: Props) {
-  const storageKey = `sg_start_${puzzleId}`;
+  const isAuthenticated = tier !== "guest";
 
   // Never pre-render the game — keeps the puzzle hidden behind the start screen
   const [gameReady, setGameReady] = useState(false);
   const [showStart, setShowStart] = useState(true);
   const [status, setStatus] = useState(initialStatus);
-  const [startedAt, setStartedAt] = useState<number | null>(null);
+  // The recorded solve time; the live timer is only for unsolved puzzles.
+  const [finalSeconds, setFinalSeconds] = useState<number | null>(solvedSeconds ?? null);
+  const [saving, setSaving] = useState(false);
   // Stateful so handleSolve can update them from the API response
   const [currentStreak, setCurrentStreak] = useState(streak);
   const [currentBest, setCurrentBest] = useState(bestSeconds);
 
-  // Restore startedAt: sessionStorage first (fast path), then localStorage (survives tab close)
-  useEffect(() => {
-    const stored = sessionStorage.getItem(storageKey);
-    if (stored) {
-      setStartedAt(Number(stored));
-      return;
-    }
-    const today = new Date().toISOString().slice(0, 10);
-    const prog = getGuestProgress(today)[game];
-    if (prog?.startedAt) {
-      setStartedAt(prog.startedAt);
-      sessionStorage.setItem(storageKey, String(prog.startedAt));
-    }
-  }, [storageKey, game]);
+  // The one clock: runs only while the board is showing, unsolved, and not
+  // waiting on the server. The tab being hidden pauses it too.
+  const timer = usePuzzleTimer(puzzleId, gameReady && !showStart && status !== "solved" && !saving);
+  const shownSeconds = status === "solved" ? (finalSeconds ?? timer.seconds) : timer.seconds;
 
   // For guests only: sync status from localStorage (server can't see guest progress).
   // Authenticated users trust the DB — localStorage may be stale after PostLoginMigrate clears it.
   useEffect(() => {
     if (isAuthenticated) return;
-    const today = new Date().toISOString().slice(0, 10);
-    const prog = getGuestProgress(today)[game];
+    const prog = getGuestProgress(playDate)[game];
     if (!prog) return;
     setStatus(prog.status);
-  }, [game, isAuthenticated]);
+    if (prog.status === "solved" && prog.duration_seconds != null) setFinalSeconds(prog.duration_seconds);
+  }, [game, isAuthenticated, playDate]);
 
   function handlePlay() {
     setGameReady(true);
     setShowStart(false);
     // Don't touch progress for already-completed games
     if (status === "solved") return;
-    const today = new Date().toISOString().slice(0, 10);
-    if (!startedAt) {
-      const t = Date.now();
-      setStartedAt(t);
-      sessionStorage.setItem(storageKey, String(t));
-      setGuestProgress(today, game, "in_progress", null, t);
-    } else {
-      setGuestProgress(today, game, "in_progress", null);
+    if (!timerStarted(puzzleId)) {
+      // Carry over a start time saved before the timer kept active time.
+      const legacy = Number(sessionStorage.getItem(`sg_start_${puzzleId}`)) || getGuestProgress(playDate)[game]?.startedAt;
+      if (legacy) seedTimer(puzzleId, Date.now() - legacy);
+      else trackEvent("game_started", { game, tier, archive: isArchive });
+    }
+    setGuestProgress(playDate, game, "in_progress", null);
+    // The server's own start time is what a ranked solve is checked against.
+    if (isAuthenticated) {
+      fetch("/api/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ game, date: playDate }),
+      }).catch(() => {});
     }
   }
 
-  async function handleSolve(seconds: number, assisted: boolean, submission: unknown) {
-    const today = new Date().toISOString().slice(0, 10);
+  async function handleSolve(assisted: boolean, submission: unknown) {
+    const seconds = stopTimer(puzzleId);
+    setSaving(true);
     // Hold win state visible for at least 1.5s before showing the result screen
     const delay = new Promise<void>((r) => setTimeout(r, 1500));
     let confirmed = false;
@@ -93,22 +102,28 @@ export default function GamePage({
       const res = await fetch("/api/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ game, clientSeconds: seconds, submission, assisted }),
+        body: JSON.stringify({ game, date: playDate, clientSeconds: seconds, submission, assisted }),
       });
       if (res.ok) {
-        const data = await res.json() as { streak?: number; best?: number | null };
+        const data = await res.json() as { streak?: number | null; best?: number | null; seconds?: number };
         if (data.streak != null) setCurrentStreak(data.streak);
         if (data.best != null) setCurrentBest(data.best);
+        const recorded = data.seconds ?? seconds;
         // Only confirm solve locally once the server has recorded it
+        setFinalSeconds(recorded);
         setStatus("solved");
-        setGuestProgress(today, game, "solved", seconds);
+        setGuestProgress(playDate, game, "solved", recorded);
         confirmed = true;
+        trackEvent("game_solved", { game, tier, archive: isArchive, seconds: recorded, assisted });
+      } else {
+        trackEvent("game_solve_failed", { game, status: res.status });
       }
     } catch {
       // Network error: win banner stays, start screen not shown — user can retry on revisit
     }
     await delay;
     if (confirmed) setShowStart(true);
+    else setSaving(false);
   }
 
   return (
@@ -125,7 +140,7 @@ export default function GamePage({
           <span className={styles.meta}>
             {gameName} · Daily #{dailyNumber}
           </span>
-          {startedAt && <GameClock startedAt={startedAt} paused={showStart || status === "solved"} />}
+          {(timer.started || status === "solved") && <GameClock seconds={shownSeconds} />}
           <ThemeToggle />
         </div>
       </header>
@@ -140,8 +155,12 @@ export default function GamePage({
           streak={currentStreak}
           bestSeconds={currentBest}
           status={status}
-          startedAt={startedAt}
+          elapsedSeconds={timer.seconds}
           onPlay={handlePlay}
+          game={game}
+          tier={tier}
+          isArchive={isArchive}
+          playDate={playDate}
         />
       )}
 
@@ -149,7 +168,7 @@ export default function GamePage({
         <Sudoku
           puzzleId={puzzleId}
           clues={(puzzleData as { clues: string }).clues}
-          startedAt={startedAt}
+          seconds={shownSeconds}
           initialSolved={status === "solved"}
           glyph={glyph}
           onSolve={handleSolve}
@@ -160,15 +179,40 @@ export default function GamePage({
         <Nonogram
           puzzleId={puzzleId}
           clues={(puzzleData as { clues: { rows: number[][]; cols: number[][] } }).clues}
-          startedAt={startedAt}
+          seconds={shownSeconds}
           initialSolved={status === "solved"}
-          solvedSeconds={solvedSeconds}
           solvedAnswer={solvedAnswer}
           onSolve={handleSolve}
         />
       )}
 
-      {gameReady && game !== "sudoku" && game !== "nonogram" && game !== "nonomini" && (
+      {gameReady && game === "kakuro" && (
+        <Kakuro
+          puzzleId={puzzleId}
+          cells={(puzzleData as { cells: KCell[][] }).cells}
+          seconds={shownSeconds}
+          initialSolved={status === "solved"}
+          solvedAnswer={solvedAnswer}
+          onSolve={handleSolve}
+        />
+      )}
+
+      {gameReady && game === "bridges" && (() => {
+        const bd = puzzleData as { islands: Island[]; w: number; h: number };
+        return (
+          <Bridges
+            puzzleId={puzzleId}
+            islands={bd.islands}
+            w={bd.w}
+            h={bd.h}
+            seconds={shownSeconds}
+            initialSolved={status === "solved"}
+            onSolve={handleSolve}
+          />
+        );
+      })()}
+
+      {gameReady && game !== "sudoku" && game !== "nonogram" && game !== "nonomini" && game !== "kakuro" && game !== "bridges" && (
         <div style={{ padding: "2rem", textAlign: "center", fontFamily: "var(--kaku)", color: "var(--ink-soft)" }}>
           {gameName} coming soon.
         </div>
