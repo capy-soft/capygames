@@ -53,7 +53,7 @@ export default async function Home() {
           "@type": "WebSite",
           name: SITE_NAME,
           url: SITE_URL,
-          description: "Free daily puzzle games: Nonogram, Nonomini, Sudoku, Bridges and Kakuro.",
+          description: "Daily logic puzzles. Same grid for everyone, fastest time wins.",
         },
         {
           "@context": "https://schema.org",
@@ -69,11 +69,11 @@ export default async function Home() {
 
       <div className={styles.hero}>
         <p className={styles.eyebrow}>Daily · Puzzle</p>
-        <h1 className={styles.heroHead}>Five free puzzles, every day.</h1>
+        <h1 className={styles.heroHead}>Daily puzzles. Beat the clock.</h1>
         <p className={styles.heroSub}>
           {doneCount > 0
-            ? `${doneCount} of ${GAMES.length} done today.`
-            : "Nonogram, Sudoku, Kakuro, Bridges and Nonomini — free and ad-free, with a new puzzle in each at midnight UTC."}
+            ? `${doneCount} solved today.`
+            : "Same grid for everyone. Fastest time wins."}
         </p>
       </div>
 
@@ -81,9 +81,9 @@ export default async function Home() {
         <Nudge
           placement="hub_guest"
           kind="signup"
-          title="Keep your streaks"
-          body="A free account saves your streaks, best times and history on every device."
-          cta="Sign up free"
+          title="Save your times and streaks"
+          cta="Sign up"
+          compact
           href="/signup"
         />
       )}
@@ -95,20 +95,19 @@ export default async function Home() {
           <Nudge
             placement="hub_all_done"
             kind="upgrade"
-            title="All five done — nice!"
-            body="Want more? Premium unlocks every past puzzle."
-            cta="See Premium"
+            title="All solved today"
+            body="Keep going with past puzzles."
+            cta="Premium"
             href="/premium?from=/archive"
           />
         </div>
       )}
 
       <section className={styles.about} aria-labelledby="about-h">
-        <h2 id="about-h" className={styles.aboutHead}>Daily logic puzzles, made to be calm</h2>
+        <h2 id="about-h" className={styles.aboutHead}>One grid. Everyone. Fastest time wins.</h2>
         <p>
-          Capygames is a small collection of classic Japanese-style logic puzzles. Each game gets one new puzzle a day,
-          the same for everyone, and you can solve all of them with logic alone. No guessing, no timers you can&apos;t
-          ignore, no ads.
+          Classic logic puzzles with a new grid every day. Every player gets the same one, so every time is
+          comparable. No guessing needed. Just logic and speed.
         </p>
         <ul className={styles.guides}>
           {GAMES.map((g) => (

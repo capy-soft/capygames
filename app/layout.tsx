@@ -20,12 +20,12 @@ const zenKaku = Zen_Kaku_Gothic_New({
 });
 
 const DESCRIPTION =
-  "Play free daily puzzles online: Nonogram, Nonomini, Sudoku, Bridges and Kakuro. A new puzzle in every game each day — no download, no ads.";
+  "Daily Nonogram, Sudoku, Kakuro, Bridges and Nonomini puzzles. Same grid for everyone. Race the clock and beat your best.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Capygames — Free Daily Nonogram, Sudoku, Kakuro & Bridges Puzzles",
+    default: "Capygames — Daily Nonogram, Sudoku, Kakuro & Bridges Puzzles",
     template: "%s · Capygames",
   },
   description: DESCRIPTION,
@@ -39,13 +39,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Capygames",
-    title: "Capygames — Daily Puzzle Games",
+    title: "Capygames — Daily Puzzles. Beat the Clock.",
     description: DESCRIPTION,
     url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Capygames — Daily Puzzle Games",
+    title: "Capygames — Daily Puzzles. Beat the Clock.",
     description: DESCRIPTION,
   },
   robots: { index: true, follow: true },

@@ -81,24 +81,24 @@ export default function StartScreen({
           <Nudge
             placement="result_guest"
             kind="signup"
-            title="Keep this streak going"
-            body="Your solve is only saved in this browser. Create a free account to keep streaks, best times and history."
-            cta="Save my progress"
+            title="Make it count"
+            body="Sign up to save your time and stack up against friends."
+            cta="Sign up"
             href={`/signup?next=/play/${game}`}
           />
         )}
         {tier === "guest" && status !== "solved" && (
           <p className={styles.guestNote}>
-            Playing as a guest · <Link href={`/signup?next=/play/${game}`}>Sign up free</Link> to save streaks
+            Playing as guest · <Link href={`/signup?next=/play/${game}`}>Sign up</Link> to save your time
           </p>
         )}
         {tier === "free" && status === "solved" && !isArchive && (
           <Nudge
             placement="result_free"
             kind="upgrade"
-            title="Want another one?"
-            body={`Premium unlocks every past ${gameName} — and all the other games — whenever you like.`}
-            cta="See Premium"
+            title="Another round?"
+            body={`Play past ${gameName} puzzles with Premium.`}
+            cta="Go Premium"
             href="/premium"
           />
         )}
@@ -108,7 +108,7 @@ export default function StartScreen({
         </button>
 
         <Link href={isArchive ? "/archive" : "/"} className={styles.backLink}>
-          {isArchive ? "Back to archive" : "Back to today's puzzles"}
+          {isArchive ? "Back to archive" : "All games"}
         </Link>
       </div>
     </div>

@@ -29,10 +29,10 @@ export function useUsernameCheck() {
 
   const hint =
     status === "ok" ? "Available" :
-    status === "taken" ? "That username is taken" :
-    status === "invalid" ? "3–20 characters: letters, numbers or underscore" :
+    status === "taken" ? "Taken" :
+    status === "invalid" ? "3–20 letters, numbers or _" :
     status === "checking" ? "Checking…" :
-    "3–20 characters: letters, numbers or underscore";
+    "3–20 letters, numbers or _";
 
   return { username, status, hint, onChange };
 }

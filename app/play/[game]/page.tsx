@@ -16,8 +16,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const g = GAMES.find((x) => x.id === game);
   if (!g) return {};
   return {
-    title: `${g.name} — Free Daily ${g.name} Puzzle`,
-    description: `Play today's free ${g.name} puzzle online. ${g.desc} A new ${g.name} every day on Capygames — no download, no ads.`,
+    title: `Daily ${g.name} — Today's Puzzle`,
+    description: `Today's ${g.name} on Capygames. ${g.desc} Same puzzle for everyone. Race the clock.`,
     alternates: { canonical: `/play/${g.id}` },
   };
 }

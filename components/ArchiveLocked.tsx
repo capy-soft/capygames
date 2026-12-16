@@ -9,18 +9,18 @@ export default function ArchiveLocked({ tier, gameName, date, returnTo }: { tier
     <main className={styles.main} style={{ textAlign: "center", paddingTop: "12vh" }}>
       <TrackOnMount event="archive_locked_viewed" props={{ tier, game: gameName }} />
       <p className={styles.eyebrow}>Archive · {date}</p>
-      <h1 className={styles.h1}>Past puzzles are a Premium perk</h1>
+      <h1 className={styles.h1}>Premium puzzle</h1>
       <p className={styles.lede}>
-        Today&apos;s {gameName} is free for everyone. Premium unlocks every past puzzle in every game, so a missed day is never lost.
+        Past {gameName} puzzles are available with Premium.
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 320, margin: "0 auto" }}>
-        <Link href={`/premium?from=${encodeURIComponent(returnTo)}`} className={styles.btn}>See Premium</Link>
+        <Link href={`/premium?from=${encodeURIComponent(returnTo)}`} className={styles.btn}>Go Premium</Link>
         {isGuest && (
           <Link href={`/signup?next=${encodeURIComponent("/premium")}`} className={`${styles.btn} ${styles.btnGhost}`}>
-            Create a free account first
+            Sign up
           </Link>
         )}
-        <Link href="/" className={styles.muted}>Play today&apos;s puzzles</Link>
+        <Link href="/" className={styles.muted}>Play today instead</Link>
       </div>
     </main>
   );

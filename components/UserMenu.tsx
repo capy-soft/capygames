@@ -38,7 +38,7 @@ export default function UserMenu({ username, tier }: Props) {
     return (
       <div className={styles.guest}>
         <Link href="/login" className={styles.textLink}>Sign in</Link>
-        <Link href="/signup" className={styles.signIn}>Sign up free</Link>
+        <Link href="/signup" className={styles.signIn}>Sign up</Link>
       </div>
     );
   }

@@ -25,7 +25,7 @@ export default function CompleteForm({ next }: { next: string }) {
     if (!user) { router.replace("/login"); return; }
     const { error: profileError } = await supabase.from("profiles").insert({ id: user.id, username });
     if (profileError) {
-      setError("That username was just taken — try another.");
+      setError("That username is taken.");
       setLoading(false);
       return;
     }
@@ -38,7 +38,7 @@ export default function CompleteForm({ next }: { next: string }) {
   const hintClass = status === "ok" ? ` ${styles.hintOk}` : status === "taken" || status === "invalid" ? ` ${styles.hintBad}` : "";
 
   return (
-    <AuthCard title="Choose a username" sub="This is how friends will see you on leaderboards.">
+    <AuthCard title="Choose a username" sub="Shown on leaderboards.">
       <form onSubmit={handleSubmit} className={styles.form}>
         <label className={styles.label}>
           Username

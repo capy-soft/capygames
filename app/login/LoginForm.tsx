@@ -105,7 +105,7 @@ export default function LoginForm({ next, initialError }: { next: string; initia
         Continue with Google
       </button>
       <p className={styles.footer}>
-        No account? <Link href={signupHref}>Sign up free</Link>
+        No account? <Link href={signupHref}>Sign up</Link>
       </p>
     </AuthCard>
   );

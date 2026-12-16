@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
     <AuthCard title="Reset your password">
       {sent ? (
         <p className={styles.notice} role="status">
-          If an account exists for <strong>{email}</strong>, a reset link is on its way. Open it on this device.
+          If <strong>{email}</strong> has an account, a reset link is on its way.
         </p>
       ) : (
         <form onSubmit={handleSubmit} className={styles.form}>

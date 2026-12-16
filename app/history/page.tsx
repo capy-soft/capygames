@@ -50,8 +50,7 @@ export default async function HistoryPage() {
       <p className={styles.eyebrow}>History</p>
       <h1 className={styles.h1}>Your puzzles</h1>
       <p className={styles.lede}>
-        {totalSolved > 0 ? `${totalSolved} solved so far. ` : "Solve today's puzzles to start your streaks. "}
-        Streaks count consecutive days you solve each game on the day.
+        {totalSolved > 0 ? `${totalSolved} solved.` : "No solves yet. Today's puzzles are waiting."}
       </p>
 
       <div className={styles.statGrid}>
@@ -72,7 +71,7 @@ export default async function HistoryPage() {
       <h2 className={styles.h2}>Recent</h2>
       {rows.length === 0 ? (
         <p className={`${styles.card} ${styles.empty}`}>
-          Nothing yet. <Link href="/">Play today&apos;s puzzles</Link>
+          Nothing yet. <Link href="/">Play today</Link>
         </p>
       ) : (
         <ul className={styles.list}>
@@ -100,8 +99,8 @@ export default async function HistoryPage() {
             placement="history_free"
             kind="upgrade"
             title="Missed a day?"
-            body="Premium lets you go back and play any past puzzle, in every game."
-            cta="See Premium"
+            body="Play past puzzles with Premium."
+            cta="Go Premium"
             href="/premium?from=/history"
           />
         </div>

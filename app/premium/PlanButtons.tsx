@@ -7,8 +7,8 @@ import styles from "@/components/Content.module.css";
 import own from "./premium.module.css";
 
 const PLANS = [
-  { id: "yearly", name: "Yearly", price: "$24", per: "/ year", note: "Save 33% — $2 a month" },
-  { id: "monthly", name: "Monthly", price: "$2.99", per: "/ month", note: "Cancel any time" },
+  { id: "yearly", name: "Yearly", price: "$24", per: "/ year", note: "Save 33%" },
+  { id: "monthly", name: "Monthly", price: "$2.99", per: "/ month", note: "Cancel anytime" },
 ] as const;
 
 export default function PlanButtons({ signedIn }: { signedIn: boolean }) {
@@ -50,7 +50,7 @@ export default function PlanButtons({ signedIn }: { signedIn: boolean }) {
             <div className={own.price}>{p.price}<span>{p.per}</span></div>
             <div className={own.note}>{p.note}</div>
             <button className={styles.btn} onClick={() => choose(p.id)} disabled={busy !== null} style={{ width: "100%" }}>
-              {busy === p.id ? "Opening checkout…" : signedIn ? `Choose ${p.name.toLowerCase()}` : "Sign up & choose"}
+              {busy === p.id ? "Opening checkout…" : signedIn ? `Choose ${p.name.toLowerCase()}` : "Sign up to continue"}
             </button>
           </div>
         ))}

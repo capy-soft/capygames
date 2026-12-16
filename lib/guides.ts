@@ -10,9 +10,9 @@ export interface Guide {
 
 export const GUIDES: Record<string, Guide> = {
   nonogram: {
-    title: "How to Play Nonogram — Rules, Tips & a Free Daily Puzzle",
+    title: "How to Play Nonogram — Rules & Tips | Capygames",
     h1: "How to play Nonogram",
-    intro: "A nonogram (also called a picross, griddler or paint-by-numbers puzzle) is a logic puzzle where number clues reveal a hidden picture. Capygames has a new 10×10 nonogram every day, free to play in your browser.",
+    intro: "A nonogram (also called picross or griddlers) is a logic puzzle where number clues reveal a hidden picture. A new 10×10 grid drops daily on Capygames.",
     rules: [
       "Each row and column has a clue: a list of numbers.",
       "Each number is the length of an unbroken run of filled squares in that line, in order.",
@@ -25,18 +25,18 @@ export const GUIDES: Record<string, Guide> = {
       "Add up a line's clues plus the gaps between them. If the total equals the line length, the line is fully determined.",
       "Mark squares you know are empty with an X (right-click or long-press) so you can see the remaining space.",
       "Work back and forth: every square you fill in a row gives you a new constraint in its column.",
-      "Never guess. Every Capygames nonogram can be solved with logic alone.",
+      "Never guess. Every grid solves by logic alone.",
     ],
     faq: [
-      ["Is a nonogram the same as picross?", "Yes. Picross, griddlers, hanjie, paint by numbers and nonograms are all names for the same kind of puzzle."],
-      ["How long does a daily nonogram take?", "Most players finish the 10×10 daily in 3 to 10 minutes. Try Nonomini, the 5×5 version, for a one-minute warm-up."],
-      ["Can I play past nonograms?", "Yes. Every past daily puzzle stays in the archive, which Premium members can play."],
+      ["Is a nonogram the same as picross?", "Yes. Picross, griddlers, hanjie and paint by numbers are all the same puzzle."],
+      ["What's a good time?", "Most players finish the 10×10 in 3 to 10 minutes. Under 3 is fast."],
+      ["Is it the same puzzle for everyone?", "Yes. Everyone gets the same grid each day, so times are directly comparable."],
     ],
   },
   nonomini: {
-    title: "Nonomini — A Free Daily 5×5 Mini Nonogram",
+    title: "Nonomini — Daily 5×5 Mini Nonogram | Capygames",
     h1: "How to play Nonomini",
-    intro: "Nonomini is a bite-size 5×5 nonogram. It has the same rules as a full nonogram on a smaller grid, which makes it the quickest daily puzzle on Capygames and a good way to learn nonograms.",
+    intro: "Nonomini is a 5×5 nonogram: same rules, smaller grid. The fastest daily on Capygames — a sprint.",
     rules: [
       "Every row and column has a clue listing the lengths of its runs of filled squares, in order.",
       "Runs in the same line are separated by at least one empty square.",
@@ -49,13 +49,13 @@ export const GUIDES: Record<string, Guide> = {
     ],
     faq: [
       ["How is Nonomini different from Nonogram?", "Only in size: Nonomini is 5×5 and Nonogram is 10×10. The rules are identical."],
-      ["Is Nonomini good for beginners?", "Yes. It teaches the overlap and line-sum techniques you'll use on bigger nonograms, in about a minute."],
+      ["What's a good time?", "Under a minute is solid. Top solvers finish in seconds."],
     ],
   },
   sudoku: {
-    title: "Free Daily Sudoku Online — Rules, Tips & Today's Puzzle",
+    title: "Daily Sudoku Online — Rules & Speed Tips | Capygames",
     h1: "How to play Sudoku",
-    intro: "Sudoku is the classic 9×9 number puzzle. Capygames publishes a fresh Sudoku every day with notes, undo and mistake highlighting. It's free, there are no ads, and you don't need to download anything.",
+    intro: "The classic 9×9 number puzzle. One new grid daily, the same for every player, with notes and undo. Solve it clean and fast.",
     rules: [
       "Fill every empty cell with a digit from 1 to 9.",
       "Each row must contain every digit 1–9 exactly once.",
@@ -69,15 +69,15 @@ export const GUIDES: Record<string, Guide> = {
       "Work box by box for digits that already appear many times on the board.",
     ],
     faq: [
-      ["Does every Sudoku have one solution?", "Yes. Every Capygames Sudoku has exactly one solution, and you can reach it by logic without guessing."],
-      ["What does 'assisted' mean on my time?", "If you use hints, your solve still counts toward your history but isn't eligible for best times or friend leaderboards."],
-      ["When does the daily Sudoku change?", "Every day at midnight UTC, for every player at the same moment."],
+      ["Does every Sudoku have one solution?", "Yes. Exactly one solution, reachable by logic."],
+      ["What does 'assisted' mean on my time?", "Hints keep the solve in your history but rule it out of best times and leaderboards."],
+      ["Is it the same puzzle for everyone?", "Yes. Everyone plays the same grid each day, so times are directly comparable."],
     ],
   },
   bridges: {
-    title: "How to Play Bridges (Hashiwokakero) — Free Daily Puzzle",
+    title: "How to Play Bridges (Hashiwokakero) — Rules & Tips | Capygames",
     h1: "How to play Bridges",
-    intro: "Bridges, also known as Hashiwokakero or Hashi, is a logic puzzle where you connect islands with bridges. Each island's number tells you how many bridges must touch it. There's a new Bridges puzzle every day on Capygames.",
+    intro: "Bridges (Hashiwokakero, or Hashi) is a logic puzzle: connect islands so each has exactly its number of bridges. New grid daily.",
     rules: [
       "Draw horizontal or vertical bridges between islands.",
       "Each island needs exactly as many bridges as its number.",
@@ -88,7 +88,7 @@ export const GUIDES: Record<string, Guide> = {
     tips: [
       "An island showing 8 has four neighbours, and needs a double bridge to each of them.",
       "An island with only one neighbour must send all of its bridges to that neighbour.",
-      "Avoid closing off small groups. If two 1s are connected to each other, they can never reach the rest of the map.",
+      "Don't isolate groups. Two 1s joined together can never reach the rest of the map.",
       "Tap an island, then a neighbour, to cycle between no bridge, one bridge and two bridges.",
     ],
     faq: [
@@ -97,9 +97,9 @@ export const GUIDES: Record<string, Guide> = {
     ],
   },
   kakuro: {
-    title: "How to Play Kakuro — Rules, Sum Tips & a Free Daily Kakuro",
+    title: "How to Play Kakuro — Rules & Sum Tips | Capygames",
     h1: "How to play Kakuro",
-    intro: "Kakuro is a number crossword. Instead of words, you fill runs of cells with digits that add up to the clues. If you like Sudoku and arithmetic, Kakuro is your next favourite, and Capygames has a new one every day.",
+    intro: "Kakuro is a number crossword: fill each run with digits that add up to its clue. New grid daily.",
     rules: [
       "Fill each white cell with a digit from 1 to 9.",
       "A clue above a run gives that run's total going down. A clue to its left gives the total going across.",
@@ -113,8 +113,8 @@ export const GUIDES: Record<string, Guide> = {
       "Use notes to keep track of the candidates for each cell.",
     ],
     faq: [
-      ["Is Kakuro harder than Sudoku?", "It uses similar logic plus simple addition. Small Kakuro grids like the daily one are a gentle introduction."],
-      ["Why can't digits repeat in a run?", "That's the rule that makes each sum's combinations limited, and the limited combinations are what make the puzzle solvable by logic."],
+      ["Is Kakuro harder than Sudoku?", "Similar logic, plus addition. Memorising the unique sums is what makes you fast."],
+      ["Why can't digits repeat in a run?", "It limits each sum to a few combinations, which is what makes the puzzle solvable by logic."],
     ],
   },
 };

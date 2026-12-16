@@ -40,7 +40,7 @@ export default function SignupForm({ next }: { next: string }) {
       options: { data: { username }, emailRedirectTo: callback() },
     });
     if (authError) {
-      setError(authError.code === "user_already_exists" ? "An account with that email already exists — sign in instead." : authError.message);
+      setError(authError.code === "user_already_exists" ? "That email already has an account. Sign in instead." : authError.message);
       setLoading(false);
       return;
     }
@@ -81,12 +81,12 @@ export default function SignupForm({ next }: { next: string }) {
     return (
       <AuthCard title="Check your email">
         <p className={styles.notice} role="status">
-          We sent a confirmation link to <strong>{sentTo}</strong>. Open it on this device to finish creating your account.
+          Confirmation link sent to <strong>{sentTo}</strong>.
         </p>
         {error && <p className={styles.error} role="alert">{error}</p>}
         <p className={styles.footer}>
-          No email after a minute?{" "}
-          <button type="button" className={styles.linkBtn} onClick={resend} disabled={loading}>Send it again</button>
+          Nothing yet?{" "}
+          <button type="button" className={styles.linkBtn} onClick={resend} disabled={loading}>Resend</button>
         </p>
       </AuthCard>
     );
@@ -95,7 +95,7 @@ export default function SignupForm({ next }: { next: string }) {
   const hintClass = status === "ok" ? ` ${styles.hintOk}` : status === "taken" || status === "invalid" ? ` ${styles.hintBad}` : "";
 
   return (
-    <AuthCard title="Create your free account" sub="Keep your streaks, solve times and history on every device.">
+    <AuthCard title="Create an account" sub="Save your times. Build your streaks.">
       <form onSubmit={handleSubmit} className={styles.form}>
         <label className={styles.label}>
           Email

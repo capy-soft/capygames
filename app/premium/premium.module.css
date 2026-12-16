@@ -1,35 +1,3 @@
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.86rem;
-}
-
-.table th,
-.table td {
-  padding: 9px 6px;
-  border-top: 1px solid var(--line);
-  text-align: center;
-}
-
-.table thead th {
-  border-top: none;
-  font-family: var(--maru);
-  font-size: 0.8rem;
-  color: var(--ink-soft);
-}
-
-.table thead th:last-child,
-.table td:last-child {
-  color: var(--yuzu-deep);
-  font-weight: 700;
-}
-
-.table tbody th {
-  text-align: left;
-  font-weight: 500;
-  color: var(--ink);
-}
-
 .plans {
   margin-top: 18px;
 }

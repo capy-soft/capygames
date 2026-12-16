@@ -11,7 +11,7 @@ import styles from "@/components/Content.module.css";
 
 export const metadata: Metadata = {
   title: "Puzzle Archive — Past Daily Puzzles",
-  description: "Every past daily Nonogram, Sudoku, Kakuro, Bridges and Nonomini puzzle from Capygames. Replay any day with Premium.",
+  description: "Past daily Nonogram, Sudoku, Kakuro, Bridges and Nonomini puzzles on Capygames.",
   alternates: { canonical: "/archive" },
 };
 
@@ -52,24 +52,22 @@ export default async function ArchivePage() {
       <p className={styles.eyebrow}>Archive</p>
       <h1 className={styles.h1}>Past daily puzzles</h1>
       <p className={styles.lede}>
-        {premium
-          ? "Pick any day and any game. Archive solves are saved to your history but don't change your streaks."
-          : "Missed a day? Every past puzzle stays here. Premium members can play any of them."}
+        {premium ? "Pick a day. Archive solves don't affect streaks." : "Every past puzzle. Available with Premium."}
       </p>
 
       {!premium && (
         <Nudge
           placement={`archive_${viewer.tier}`}
           kind={viewer.tier === "guest" ? "signup" : "upgrade"}
-          title="Unlock the whole archive"
-          body="Premium: every past puzzle in all five games — $2.99/month or $24/year."
-          cta="See Premium"
+          title="Unlock the archive"
+          cta="Go Premium"
+          compact
           href="/premium?from=/archive"
         />
       )}
 
       {byDate.size === 0 ? (
-        <p className={styles.empty}>The archive fills up as days go by — check back tomorrow.</p>
+        <p className={styles.empty}>Nothing here yet.</p>
       ) : (
         <ul className={styles.list}>
           {[...byDate.entries()].map(([date, games]) => (

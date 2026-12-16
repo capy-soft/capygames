@@ -3,8 +3,8 @@ import SignupForm from "./SignupForm";
 import { safeNext } from "@/lib/auth/safeNext";
 
 export const metadata: Metadata = {
-  title: "Create a free account",
-  description: "Save your daily puzzle streaks, solve times and history across devices. Free.",
+  title: "Sign up",
+  description: "Save your times and streaks on Capygames.",
 };
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
