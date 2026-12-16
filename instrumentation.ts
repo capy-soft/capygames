@@ -1,11 +1,10 @@
 // Runs once when a server instance starts.
 //
-// Each pull request gets its own Supabase preview branch, which starts with the
-// schema but no puzzles, and Vercel Cron only runs in production. So a preview
-// fills in the puzzles around today itself. Production keeps using the cron.
+// Previews use their own Supabase project, and Vercel Cron only runs in
+// production, so a preview fills in the puzzles around today itself.
+// Production keeps using the cron.
 
-// The production project. A preview still pointed at it (before the Supabase
-// integration has set the branch's variables) must not write to it.
+// The production project. A preview that is still pointed at it must not write to it.
 const PRODUCTION_PROJECT_REF = "ughgryiolpyfifnxgzem";
 
 export async function register() {

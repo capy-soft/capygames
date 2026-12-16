@@ -16,12 +16,12 @@ from the `subscriptions` table, which only the Stripe webhook writes.
 
 | Name | Where | Notes |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Production **and Preview** | Preview currently lacks the two keys, so preview deploys can't sign in |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Production (production project), Preview (preview project) | Previews never use the production database. See "Preview database" |
 | `NEXT_PUBLIC_SITE_URL` | Production | `https://capygames.vercel.app` (or the custom domain once added) |
 | `CRON_SECRET` | Production | Any long random string; Vercel Cron sends it to `/api/cron/puzzles` |
-| `STRIPE_SECRET_KEY` | Production (live), Preview (test) | |
-| `STRIPE_WEBHOOK_SECRET` | Production, Preview | From the webhook endpoint below |
-| `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` | Production, Preview | Price IDs for $2.99/month and $24/year |
+| `STRIPE_SECRET_KEY` | Production (live), Preview (test) | Restricted key |
+| `STRIPE_WEBHOOK_SECRET` | Production (live endpoint), Preview (test endpoint) | From the webhook endpoints below |
+| `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`, `STRIPE_PRICE_ADMIN` | Production (live prices), Preview (test prices) | $2.99/month, $24/year, and the $0 admin plan. Price IDs belong to one mode, so each environment needs its own |
 
 ## One-time dashboard steps
 
@@ -41,9 +41,25 @@ from the `subscriptions` table, which only the Stripe webhook writes.
 4. Auth → SMTP: the built-in sender is rate-limited to a few emails an hour. Point it at
    SES (the Trellis sender) before promoting signups.
 
+### Preview database
+Previews use a second, free Supabase project so test purchases and test accounts never
+touch production. Free projects pause after a week without traffic; restore it from the
+dashboard before testing.
+1. Put its Session pooler URI in `.env.preview.local` as `DATABASE_URL`, then
+   `npm run migrate -- --env .env.preview.local` (no `--baseline`: it starts empty).
+   Run it again whenever a PR adds a migration.
+2. Auth → URL configuration as above, with Site URL `https://capygames.vercel.app`.
+   Turning off "Confirm email" makes test signups quicker.
+3. Puzzles fill themselves: `instrumentation.ts` inserts two weeks either side of today when
+   a preview starts, and skips the production project.
+
 ### Stripe
-1. Product "Capygames Premium" with two recurring prices: $2.99 monthly, $24 yearly.
-2. Webhook endpoint `https://capygames.vercel.app/api/stripe/webhook` with events
+1. Product "Capygames Premium" with recurring prices $2.99 monthly and $24 yearly, plus the
+   $0 admin plan, in live mode and again in test mode. Admin access: add a subscription on
+   the admin price to the user's customer in Stripe (set `user_id` in its metadata if they
+   have never opened checkout). Keep the admin product out of the customer portal's plan list.
+2. Live webhook endpoint `https://capygames.vercel.app/api/stripe/webhook`; a test-mode endpoint
+   on the preview being tested, with `?x-vercel-protection-bypass=<secret>`. Both with events
    `checkout.session.completed`, `customer.subscription.created`,
    `customer.subscription.updated`, `customer.subscription.deleted`.
 3. Customer portal: enable cancel and payment-method updates.
