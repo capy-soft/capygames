@@ -72,3 +72,27 @@ export async function apply(client: Client, m: Migration) {
     throw new Error(`${m.version}_${m.name}: ${(e as Error).message}`);
   }
 }
+
+/**
+ * Like `apply`, but safe when two builds migrate the same database at once: a
+ * transaction lock serializes them and the loser skips what the winner applied.
+ * Returns false when the migration was already applied.
+ */
+export async function applyOnce(client: Client, m: Migration): Promise<boolean> {
+  await client.query("begin");
+  try {
+    await client.query("select pg_advisory_xact_lock(hashtext('capygames-migrations'))");
+    const { rowCount } = await client.query("select 1 from supabase_migrations.schema_migrations where version = $1", [m.version]);
+    if (rowCount) {
+      await client.query("rollback");
+      return false;
+    }
+    await client.query(m.sql);
+    await markApplied(client, m);
+    await client.query("commit");
+    return true;
+  } catch (e) {
+    await client.query("rollback");
+    throw new Error(`${m.version}_${m.name}: ${(e as Error).message}`);
+  }
+}

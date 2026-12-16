@@ -4,13 +4,11 @@
 // production, so a preview fills in the puzzles around today itself.
 // Production keeps using the cron.
 
-// The production project. A preview that is still pointed at it must not write to it.
-const PRODUCTION_PROJECT_REF = "ughgryiolpyfifnxgzem";
-
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.VERCEL_ENV !== "preview") return;
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return;
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL?.includes(PRODUCTION_PROJECT_REF)) return;
+  const { SUPABASE_URL, PRODUCTION_PROJECT_REF, supabaseServiceRoleKey } = await import("@/lib/supabase/env");
+  // A preview still pointed at the production project must not write to it.
+  if (!supabaseServiceRoleKey() || !SUPABASE_URL || SUPABASE_URL.includes(PRODUCTION_PROJECT_REF)) return;
 
   const [{ createServiceClient }, { ensurePuzzles }, { todayUTC, addDays }] = await Promise.all([
     import("@/lib/supabase/service"),

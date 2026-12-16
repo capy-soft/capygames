@@ -16,7 +16,7 @@ from the `subscriptions` table, which only the Stripe webhook writes.
 
 | Name | Where | Notes |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Production (production project), Preview (preview project) | Previews never use the production database. See "Preview database" |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Production, Development | The production project. Preview gets the `STORAGE_` variables of its own project instead. See "Preview database" |
 | `NEXT_PUBLIC_SITE_URL` | Production | `https://capygames.vercel.app` (or the custom domain once added) |
 | `CRON_SECRET` | Production | Any long random string; Vercel Cron sends it to `/api/cron/puzzles` |
 | `STRIPE_SECRET_KEY` | Production (live), Preview (test) | Restricted key |
@@ -42,15 +42,19 @@ from the `subscriptions` table, which only the Stripe webhook writes.
    SES (the Trellis sender) before promoting signups.
 
 ### Preview database
-Previews use a second, free Supabase project so test purchases and test accounts never
-touch production. Free projects pause after a week without traffic; restore it from the
-dashboard before testing.
-1. Put its Session pooler URI in `.env.preview.local` as `DATABASE_URL`, then
-   `npm run migrate -- --env .env.preview.local` (no `--baseline`: it starts empty).
-   Run it again whenever a PR adds a migration.
-2. Auth → URL configuration as above, with Site URL `https://capygames.vercel.app`.
+Previews use a second, free Supabase project, connected to the Vercel project for Preview
+only through the Supabase integration (variables prefixed `STORAGE_`). Test purchases and test
+accounts never touch production. Free projects pause after a week without traffic; restore it
+from the dashboard before testing.
+1. Preview must not have the plain `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` or
+   `SUPABASE_SERVICE_ROLE_KEY`: those win over the `STORAGE_` ones (`lib/supabase/env.ts`).
+2. Migrations apply themselves: `npm run build` first runs `scripts/migrate-preview.ts`, which on
+   preview builds applies pending migrations to the preview database and refuses the production
+   project. To run them by hand, put its Session pooler URI in `.env.preview.local` as
+   `DATABASE_URL` and run `npm run migrate -- --env .env.preview.local`.
+3. Auth → URL configuration as above, with Site URL `https://capygames.vercel.app`.
    Turning off "Confirm email" makes test signups quicker.
-3. Puzzles fill themselves: `instrumentation.ts` inserts two weeks either side of today when
+4. Puzzles fill themselves: `instrumentation.ts` inserts two weeks either side of today when
    a preview starts, and skips the production project.
 
 ### Stripe
