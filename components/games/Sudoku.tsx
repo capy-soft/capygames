@@ -9,10 +9,11 @@ import styles from "./Sudoku.module.css";
 interface Props {
   puzzleId: number;
   clues: string;
-  startedAt: number | null;
+  /** The puzzle time to show (the play page owns the clock). */
+  seconds: number;
   initialSolved?: boolean;
   glyph?: string;
-  onSolve?: (seconds: number, assisted: boolean, submission: number[]) => void;
+  onSolve?: (assisted: boolean, submission: number[]) => void;
 }
 
 type HistoryEntry = { val: number[]; notes: boolean[][] };
@@ -39,14 +40,14 @@ function loadBoard(puzzleId: number, given: number[]): { val: number[]; notes: b
   return { val: [...given], notes: emptyNotes() };
 }
 
-export default function Sudoku({ puzzleId, clues, startedAt, initialSolved = false, glyph, onSolve }: Props) {
+export default function Sudoku({ puzzleId, clues, seconds, initialSolved = false, glyph, onSolve }: Props) {
   const given = parseClues(clues);
   const [val, setVal] = useState<number[]>(() => loadBoard(puzzleId, given).val);
   const [notes, setNotes] = useState<boolean[][]>(() => loadBoard(puzzleId, given).notes);
   const [selected, setSelected] = useState<number | null>(null);
   const [notesMode, setNotesMode] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [solvedAt, setSolvedAt] = useState<number | null>(initialSolved ? Date.now() : null);
+  const [solved, setSolved] = useState(initialSolved);
   const [assisted] = useState(false);
 
   const pushHist = useCallback((v: number[], n: boolean[][]) => {
@@ -54,7 +55,7 @@ export default function Sudoku({ puzzleId, clues, startedAt, initialSolved = fal
   }, []);
 
   const enter = useCallback((n: number) => {
-    if (selected === null || given[selected] || solvedAt) return;
+    if (selected === null || given[selected] || solved) return;
     pushHist(val, notes);
 
     if (notesMode) {
@@ -72,22 +73,20 @@ export default function Sudoku({ puzzleId, clues, startedAt, initialSolved = fal
         setNotes(cleared);
 
         if (isComplete(next)) {
-          const now = Date.now();
-          const secs = Math.floor((now - (startedAt ?? now)) / 1000);
-          setSolvedAt(now);
-          onSolve?.(secs, assisted, next);
+          setSolved(true);
+          onSolve?.(assisted, next);
         }
         return next;
       });
     }
-  }, [selected, given, solvedAt, pushHist, val, notes, notesMode, startedAt, assisted, onSolve]);
+  }, [selected, given, solved, pushHist, val, notes, notesMode, assisted, onSolve]);
 
   const erase = useCallback(() => {
-    if (selected === null || given[selected] || solvedAt) return;
+    if (selected === null || given[selected] || solved) return;
     pushHist(val, notes);
     setVal((prev) => { const next = [...prev]; next[selected] = 0; return next; });
     setNotes((prev) => { const next = cloneNotes(prev); next[selected] = Array(10).fill(false); return next; });
-  }, [selected, given, solvedAt, pushHist, val, notes]);
+  }, [selected, given, solved, pushHist, val, notes]);
 
   const undo = useCallback(() => {
     setHistory((h) => {
@@ -101,11 +100,11 @@ export default function Sudoku({ puzzleId, clues, startedAt, initialSolved = fal
 
   // Persist board state so it survives navigation (restored in loadBoard on next mount)
   useEffect(() => {
-    if (solvedAt) return; // don't overwrite with fully-solved board; win state not persisted
+    if (solved) return; // don't overwrite with fully-solved board; win state not persisted
     try {
       localStorage.setItem(`cg_board_${puzzleId}`, JSON.stringify({ val, notes }));
     } catch {}
-  }, [puzzleId, val, notes, solvedAt]);
+  }, [puzzleId, val, notes, solved]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -129,7 +128,6 @@ export default function Sudoku({ puzzleId, clues, startedAt, initialSolved = fal
   val.forEach((v) => v && counts[v]++);
 
   const peers = selected !== null ? new Set(peersOf(selected)) : new Set<number>();
-  const solvedSecs = solvedAt ? Math.floor((solvedAt - (startedAt ?? solvedAt)) / 1000) : null;
 
   return (
     <div className={styles.wrapper}>
@@ -140,7 +138,7 @@ export default function Sudoku({ puzzleId, clues, startedAt, initialSolved = fal
             const isGiven = !!given[i];
             const isSel = selected === i;
             const isPeer = !isSel && peers.has(i);
-            const bad = !solvedAt && isBad(val, i);
+            const bad = !solved && isBad(val, i);
             const sameVal = !isSel && selected !== null && val[selected] !== 0 && val[selected] === v;
 
             return (
@@ -176,7 +174,7 @@ export default function Sudoku({ puzzleId, clues, startedAt, initialSolved = fal
       </div>
 
       {/* Number pad */}
-      <NumberPad onDigit={enter} disabled={!!solvedAt} counts={counts} />
+      <NumberPad onDigit={enter} disabled={!!solved} counts={counts} />
 
       {/* Action row */}
       <div className={styles.actions}>
@@ -200,7 +198,7 @@ export default function Sudoku({ puzzleId, clues, startedAt, initialSolved = fal
       </div>
 
       {/* Win overlay */}
-      {solvedAt && solvedSecs !== null && (
+      {solved && (
         <div className={styles.winOverlay}>
           <div className={styles.winCard}>
             {glyph && (
@@ -210,7 +208,7 @@ export default function Sudoku({ puzzleId, clues, startedAt, initialSolved = fal
               />
             )}
             <h2 className={styles.winTitle}>Solved!</h2>
-            <p className={styles.winTime}>{fmt(solvedSecs)}</p>
+            <p className={styles.winTime}>{fmt(seconds)}</p>
             <p className={styles.winSub}>Sudoku · Daily</p>
           </div>
         </div>

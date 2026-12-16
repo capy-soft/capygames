@@ -6,7 +6,7 @@
 - **Hub** (`app/page.tsx`) — 2-col tile grid, live status from Supabase (auth) or localStorage (guest), dark/light mode toggle
 - **Sudoku** — fully playable; board state, notes, undo, win detection, guest progress in localStorage, server-side win validation via `record_solve` RPC
 - **Guest progress** (`lib/guestProgress.ts`) — keyed `cg_daily_YYYY-MM-DD` per game; startedAt, status, duration; board state separately at `cg_board_{puzzleId}`
-- **Supabase schema** (`supabase/schema.sql`) — profiles, puzzles, progress, stats, friendships; `record_solve` and `friend_leaderboard` RPCs; RLS on all tables
+- **Supabase schema** (`supabase/migrations/`, applied with `npm run migrate`) — profiles, puzzles, progress, stats, friendships; `record_solve` and `friend_leaderboard` RPCs; RLS on all tables
 - **API routes** — `/api/puzzle/[game]` (generic), `/api/complete` (validates + persists, archive-aware), `/api/progress` (in-progress upsert), `/auth/callback`
 - **Dark mode** — `data-theme` attribute, anti-FOUC inline script, ThemeToggle component (system/light/dark cycle)
 
@@ -212,10 +212,10 @@ export type GameSolution = { ... }  // what goes in puzzles.solution (server-onl
 
 | Decision | Reason |
 |---|---|
-| UTC timezone for `play_date` (`todayUTC()` in `lib/daily.ts`) | Consistent global daily rollover |
+| `play_date` is the player's local date (`getToday()` in `lib/today.ts`, from the `cg_tz` cookie) | "Today" turns over at the player's midnight; the server accepts only dates that are today somewhere |
 | Solution stored as `{ answer: ... }` jsonb, never returned to client | Prevents spoilers; `/api/complete` loads it server-side |
-| `record_solve` RPC for streak/best (not direct table writes) | Atomic, fair-play aware, security definer |
+| `record_solve` / `start_puzzle` are service-role only; users can't write `progress`, `stats` or `friendships` | Times and streaks change only after the server checks the answer; first solve is final |
 | `proxy.ts` not `middleware.ts` (Next.js 16) | Framework rename |
 | `@supabase/ssr` with `createBrowserClient` / `createServerClient` | Cookie-based sessions for SSR |
-| Board state in `localStorage` (`cg_board_{puzzleId}`), timer in sessionStorage + `guestProgress.startedAt` | Survives navigation and tab close |
+| Board state in `localStorage` (`cg_board_{puzzleId}`); one active-time timer per puzzle (`usePuzzleTimer`, `cg_timer_{puzzleId}`) | Survives navigation and tab close; pauses off-board and in hidden tabs |
 | `isComplete()` client-side for win UX, `checkWin(val, solution)` server-side for persistence | Fast feedback without exposing solution |

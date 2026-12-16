@@ -12,15 +12,15 @@ interface Props {
   islands: Island[];
   w: number;
   h: number;
-  startedAt: number | null;
+  /** The puzzle time to show (the play page owns the clock). */
+  seconds: number;
   initialSolved?: boolean;
-  solvedSeconds?: number | null;
-  onSolve?: (seconds: number, assisted: boolean, submission: { a: number; b: number; count: number }[]) => void;
+  onSolve?: (assisted: boolean, submission: { a: number; b: number; count: number }[]) => void;
 }
 
 export default function Bridges({
   puzzleId, islands, w, h,
-  startedAt, initialSolved = false, solvedSeconds, onSolve,
+  seconds, initialSolved = false, onSolve,
 }: Props) {
   const BOARD_KEY = `cg_board_br_${puzzleId}`;
 
@@ -138,16 +138,15 @@ export default function Bridges({
       if (bWin(islands, edges, newCounts)) {
         solvedRef.current = true;
         setSolved(true);
-        const elapsed = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
         const bridges = edges
           .map((edge, i) => ({ a: edge[0], b: edge[1], count: newCounts[i] }))
           .filter((b) => b.count > 0);
-        onSolve?.(elapsed, false, bridges);
+        onSolve?.(false, bridges);
       }
       return newCounts;
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [islands, edges, crossSets, edgeMap, startedAt, onSolve]);
+  }, [islands, edges, crossSets, edgeMap, onSolve]);
 
   function handleCancel() {
     dragFromRef.current = -1;
@@ -166,10 +165,6 @@ export default function Bridges({
     setHistory((h) => [...h.slice(-39), counts]);
     setCounts(edges.map(() => 0));
   }
-
-  const elapsed = startedAt
-    ? Math.floor((Date.now() - startedAt) / 1000)
-    : solvedSeconds ?? 0;
 
   return (
     <div className={styles.wrap}>
@@ -246,7 +241,7 @@ export default function Bridges({
       {solved && (
         <div className={styles.winBanner}>
           <strong>Puzzle solved!</strong>
-          {fmt(elapsed)}
+          {fmt(seconds)}
         </div>
       )}
     </div>

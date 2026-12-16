@@ -12,16 +12,16 @@ import styles from "./Kakuro.module.css";
 interface Props {
   puzzleId: number;
   cells: KCell[][];
-  startedAt: number | null;
+  /** The puzzle time to show (the play page owns the clock). */
+  seconds: number;
   initialSolved?: boolean;
-  solvedSeconds?: number | null;
   solvedAnswer?: string | null; // JSON-stringified (number | null)[][]
-  onSolve?: (seconds: number, assisted: boolean, submission: (number | null)[][]) => void;
+  onSolve?: (assisted: boolean, submission: (number | null)[][]) => void;
 }
 
 export default function Kakuro({
-  puzzleId, cells, startedAt, initialSolved = false,
-  solvedSeconds, solvedAnswer, onSolve,
+  puzzleId, cells, seconds, initialSolved = false,
+  solvedAnswer, onSolve,
 }: Props) {
   const N = cells.length;
   const BOARD_KEY = `cg_board_k_${puzzleId}`;
@@ -93,10 +93,9 @@ export default function Kakuro({
     if (isKComplete(aRuns, dRuns, next, aRunOf, dRunOf)) {
       solvedRef.current = true;
       setSolved(true);
-      const elapsed = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
-      onSolve?.(elapsed, false, next);
+      onSolve?.(false, next);
     }
-  }, [aRuns, dRuns, aRunOf, dRunOf, startedAt, onSolve]);
+  }, [aRuns, dRuns, aRunOf, dRunOf, onSolve]);
 
   const erase = useCallback(() => {
     if (solvedRef.current || !selectedRef.current) return;
@@ -153,10 +152,6 @@ export default function Kakuro({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const elapsed = startedAt
-    ? Math.floor((Date.now() - startedAt) / 1000)
-    : solvedSeconds ?? 0;
 
   return (
     <div className={styles.wrap}>
@@ -234,7 +229,7 @@ export default function Kakuro({
       {solved && (
         <div className={styles.winBanner}>
           <strong>Puzzle solved!</strong>
-          {fmt(elapsed)}
+          {fmt(seconds)}
         </div>
       )}
     </div>

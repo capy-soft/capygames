@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --test lib/*.test.ts",
+    "test:db": "tsx --test scripts/test-db.ts",
+    "migrate": "tsx scripts/migrate.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

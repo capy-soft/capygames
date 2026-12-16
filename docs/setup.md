@@ -26,7 +26,10 @@ from the `subscriptions` table, which only the Stripe webhook writes.
 ## One-time dashboard steps
 
 ### Supabase
-1. Run `supabase/migrations/20261216_subscriptions.sql` in the SQL editor.
+1. Schema changes are migrations in `supabase/migrations/`. With `DATABASE_URL` in `.env.local`:
+   `npm run migrate -- --dry-run` lists pending ones; `npm run migrate` applies them. The first run
+   on the existing production database is `npm run migrate -- --baseline`, which records the baseline
+   as already applied. `npm run test:db` checks them against a local Postgres (see `scripts/test-db.ts`).
 2. Auth → URL configuration: Site URL `https://capygames.vercel.app`; add redirect URLs
    `https://capygames.vercel.app/**`, `https://*-capysoft.vercel.app/**`, `http://localhost:3113/**`.
 3. Auth → Emails → Confirm signup: change the link to
