@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { test, after, before } from "node:test";
 import type { Client } from "pg";
-import { apply, appliedVersions, clientFor, readMigrations } from "./lib/migrations";
+import { apply, appliedVersions, applyOnce, clientFor, readMigrations } from "./lib/migrations";
 
 const admin = process.env.TEST_DATABASE_URL ?? "postgres://postgres:test@localhost:55439/postgres";
 if (!/@(localhost|127\.0\.0\.1)[:/]/.test(admin)) throw new Error("TEST_DATABASE_URL must be a local database.");
@@ -99,6 +99,23 @@ before(async () => {
 
 after(async () => {
   await db?.end();
+});
+
+test("two builds migrating at once apply each migration once", async () => {
+  const url = new URL(admin);
+  url.pathname = "/capygames_test";
+  const [a, b] = [clientFor(url.toString()), clientFor(url.toString())];
+  await Promise.all([a.connect(), b.connect()]);
+  try {
+    const m = { version: "29990101000000", name: "race", sql: "create table race_check (id int)" };
+    const results = await Promise.all([applyOnce(a, m), applyOnce(b, m)]);
+    assert.deepEqual(results.sort(), [false, true]);
+    const { rows } = await db.query("select count(*)::int as n from supabase_migrations.schema_migrations where version = $1", [m.version]);
+    assert.equal(rows[0].n, 1);
+    assert.equal(await applyOnce(a, m), false);
+  } finally {
+    await Promise.all([a.end(), b.end()]);
+  }
 });
 
 test("signed-in users can't record solves or start puzzles themselves", async () => {

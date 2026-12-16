@@ -21,6 +21,9 @@ export function priceIdFor(plan: Plan): string | undefined {
   return process.env[PLANS[plan].envVar];
 }
 
+/** Where Stripe sends people back to. Previews return to themselves, not to production. */
 export function siteOrigin(request: Request): string {
-  return process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || new URL(request.url).origin;
+  const own = new URL(request.url).origin;
+  if (process.env.VERCEL_ENV === "preview") return own;
+  return process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || own;
 }
