@@ -1,5 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/service";
-import { createClient } from "@/lib/supabase/server";
+import { getViewer, canPlayDate } from "@/lib/viewer";
+import { trackServer } from "@/lib/analytics-server";
 import { checkWin as sudokuCheckWin } from "@/lib/games/sudoku";
 import { checkWin as nonogramCheckWin } from "@/lib/games/nonogram";
 import { checkWin as kakuroCheckWin } from "@/lib/games/kakuro";
@@ -11,15 +12,29 @@ const MIN_SECONDS = 3; // sub-human floor
 
 export async function POST(request: Request) {
   const body = await request.json();
-  const { game, clientSeconds, submission, assisted } = body as {
+  const { game, date, clientSeconds, submission, assisted } = body as {
     game: string;
+    date?: string;
     clientSeconds: number;
     submission: unknown;
     assisted: boolean;
   };
 
-  if (clientSeconds < MIN_SECONDS) {
+  if (typeof clientSeconds !== "number" || clientSeconds < MIN_SECONDS) {
     return NextResponse.json({ error: "Invalid time" }, { status: 400 });
+  }
+
+  const today = todayUTC();
+  const playDate = date ?? today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(playDate)) {
+    return NextResponse.json({ error: "Invalid date" }, { status: 400 });
+  }
+
+  // Past puzzles are a Premium feature; today's is open to everyone.
+  const viewer = await getViewer();
+  if (!canPlayDate(viewer.tier, playDate, today)) {
+    await trackServer("archive_blocked", { game, tier: viewer.tier, via: "complete" });
+    return NextResponse.json({ error: "Premium required" }, { status: 403 });
   }
 
   // Load puzzle + solution via service role (solution never goes to client)
@@ -28,42 +43,35 @@ export async function POST(request: Request) {
     .from("puzzles")
     .select("id, game, play_date, solution, data")
     .eq("game", game)
-    .eq("play_date", todayUTC())
+    .eq("play_date", playDate)
     .single();
 
   if (error || !puzzle) {
     return NextResponse.json({ error: "Puzzle not found" }, { status: 404 });
   }
 
-  // Validate submission
   const valid = validateSubmission(game, submission, puzzle.solution, puzzle.data);
   if (!valid) {
+    await trackServer("solve_rejected", { game });
     return NextResponse.json({ error: "Incorrect solution" }, { status: 400 });
   }
 
-  // Auth client for RPC (runs as the authenticated user)
-  const userClient = await createClient();
-  const {
-    data: { user },
-  } = await userClient.auth.getUser();
+  const { user, supabase: userClient, tier } = viewer;
+  const isToday = playDate === today;
+  await trackServer("solve_recorded", { game, tier, archive: !isToday });
 
   if (!user) {
     // Guest mode: just return success, no persistence
     return NextResponse.json({ streak: 0, best: null, rank: null });
   }
 
-  const isToday = puzzle.play_date === todayUTC();
-
   if (isToday) {
     // record_solve handles progress + streak + best atomically
-    const { data: stats, error: rpcError } = await userClient.rpc(
-      "record_solve",
-      {
-        p_puzzle_id: puzzle.id,
-        p_seconds: clientSeconds,
-        p_assisted: assisted ?? false,
-      }
-    );
+    const { data: stats, error: rpcError } = await userClient.rpc("record_solve", {
+      p_puzzle_id: puzzle.id,
+      p_seconds: clientSeconds,
+      p_assisted: assisted ?? false,
+    });
 
     if (rpcError) {
       return NextResponse.json({ error: rpcError.message }, { status: 500 });
@@ -85,19 +93,24 @@ export async function POST(request: Request) {
       best: freshStats?.best_seconds ?? statsRow?.best_seconds ?? null,
       rank: null,
     });
-  } else {
-    // Archive solve: record progress only, no streak/best update
-    await userClient.from("progress").upsert({
+  }
+
+  // Archive solve: record progress only, no streak/best update
+  const { error: upErr } = await userClient.from("progress").upsert(
+    {
       user_id: user.id,
       puzzle_id: puzzle.id,
       status: "solved",
       duration_seconds: clientSeconds,
       completed_at: new Date().toISOString(),
       assisted: assisted ?? false,
-    });
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,puzzle_id" },
+  );
+  if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
 
-    return NextResponse.json({ streak: null, best: null, rank: null });
-  }
+  return NextResponse.json({ streak: null, best: null, rank: null });
 }
 
 function validateSubmission(

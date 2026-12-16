@@ -73,3 +73,35 @@
   margin: 8px 0 0;
 }
 
+
+.about {
+  margin-top: 36px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  font-family: var(--kaku);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.aboutHead {
+  font-family: var(--maru);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+
+.guides {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.guides a {
+  color: var(--yuzu-deep);
+  font-weight: 600;
+}

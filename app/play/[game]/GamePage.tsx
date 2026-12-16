@@ -12,6 +12,8 @@ import Bridges from "@/components/games/Bridges";
 import type { KCell } from "@/lib/games/kakuro";
 import type { Island } from "@/lib/games/bridges";
 import { getGuestProgress, setGuestProgress } from "@/lib/guestProgress";
+import { trackEvent } from "@/lib/analytics";
+import type { Tier } from "@/lib/viewer";
 import styles from "./GamePage.module.css";
 
 interface Props {
@@ -25,7 +27,10 @@ interface Props {
   dailyNumber: number;
   streak: number;
   bestSeconds: number | null;
-  isAuthenticated: boolean;
+  tier: Tier;
+  isArchive: boolean;
+  /** The puzzle's UTC date (YYYY-MM-DD) — today, or a past day in the archive. */
+  playDate: string;
   initialStatus: "new" | "in_progress" | "solved";
   solvedSeconds?: number | null;
   solvedAnswer?: string | null;
@@ -34,8 +39,9 @@ interface Props {
 export default function GamePage({
   game, gameName, gameJp, glyph, rule,
   puzzleId, puzzleData, dailyNumber, streak, bestSeconds,
-  isAuthenticated, initialStatus, solvedSeconds, solvedAnswer,
+  tier, isArchive, playDate, initialStatus, solvedSeconds, solvedAnswer,
 }: Props) {
+  const isAuthenticated = tier !== "guest";
   const storageKey = `sg_start_${puzzleId}`;
 
   // Never pre-render the game — keeps the puzzle hidden behind the start screen
@@ -54,42 +60,39 @@ export default function GamePage({
       setStartedAt(Number(stored));
       return;
     }
-    const today = new Date().toISOString().slice(0, 10);
-    const prog = getGuestProgress(today)[game];
+    const prog = getGuestProgress(playDate)[game];
     if (prog?.startedAt) {
       setStartedAt(prog.startedAt);
       sessionStorage.setItem(storageKey, String(prog.startedAt));
     }
-  }, [storageKey, game]);
+  }, [storageKey, game, playDate]);
 
   // For guests only: sync status from localStorage (server can't see guest progress).
   // Authenticated users trust the DB — localStorage may be stale after PostLoginMigrate clears it.
   useEffect(() => {
     if (isAuthenticated) return;
-    const today = new Date().toISOString().slice(0, 10);
-    const prog = getGuestProgress(today)[game];
+    const prog = getGuestProgress(playDate)[game];
     if (!prog) return;
     setStatus(prog.status);
-  }, [game, isAuthenticated]);
+  }, [game, isAuthenticated, playDate]);
 
   function handlePlay() {
     setGameReady(true);
     setShowStart(false);
     // Don't touch progress for already-completed games
     if (status === "solved") return;
-    const today = new Date().toISOString().slice(0, 10);
     if (!startedAt) {
       const t = Date.now();
       setStartedAt(t);
       sessionStorage.setItem(storageKey, String(t));
-      setGuestProgress(today, game, "in_progress", null, t);
+      setGuestProgress(playDate, game, "in_progress", null, t);
+      trackEvent("game_started", { game, tier, archive: isArchive });
     } else {
-      setGuestProgress(today, game, "in_progress", null);
+      setGuestProgress(playDate, game, "in_progress", null);
     }
   }
 
   async function handleSolve(seconds: number, assisted: boolean, submission: unknown) {
-    const today = new Date().toISOString().slice(0, 10);
     // Hold win state visible for at least 1.5s before showing the result screen
     const delay = new Promise<void>((r) => setTimeout(r, 1500));
     let confirmed = false;
@@ -97,7 +100,7 @@ export default function GamePage({
       const res = await fetch("/api/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ game, clientSeconds: seconds, submission, assisted }),
+        body: JSON.stringify({ game, date: playDate, clientSeconds: seconds, submission, assisted }),
       });
       if (res.ok) {
         const data = await res.json() as { streak?: number; best?: number | null };
@@ -105,8 +108,11 @@ export default function GamePage({
         if (data.best != null) setCurrentBest(data.best);
         // Only confirm solve locally once the server has recorded it
         setStatus("solved");
-        setGuestProgress(today, game, "solved", seconds);
+        setGuestProgress(playDate, game, "solved", seconds);
         confirmed = true;
+        trackEvent("game_solved", { game, tier, archive: isArchive, seconds, assisted });
+      } else {
+        trackEvent("game_solve_failed", { game, status: res.status });
       }
     } catch {
       // Network error: win banner stays, start screen not shown — user can retry on revisit
@@ -146,6 +152,10 @@ export default function GamePage({
           status={status}
           startedAt={startedAt}
           onPlay={handlePlay}
+          game={game}
+          tier={tier}
+          isArchive={isArchive}
+          playDate={playDate}
         />
       )}
 

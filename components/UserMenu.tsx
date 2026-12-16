@@ -4,14 +4,16 @@ import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { trackEvent } from "@/lib/analytics";
+import type { Tier } from "@/lib/viewer";
 import styles from "./UserMenu.module.css";
 
 interface Props {
   username: string | null;
-  isAuthenticated: boolean;
+  tier: Tier;
 }
 
-export default function UserMenu({ username, isAuthenticated }: Props) {
+export default function UserMenu({ username, tier }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -19,16 +21,26 @@ export default function UserMenu({ username, isAuthenticated }: Props) {
   useEffect(() => {
     if (!open) return;
     function handleClick(e: MouseEvent) {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
     }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, [open]);
 
-  if (!isAuthenticated) {
-    return <Link href="/login" className={styles.signIn}>Sign in</Link>;
+  if (tier === "guest") {
+    return (
+      <div className={styles.guest}>
+        <Link href="/login" className={styles.textLink}>Sign in</Link>
+        <Link href="/signup" className={styles.signIn}>Sign up free</Link>
+      </div>
+    );
   }
 
   if (!username) {
@@ -37,8 +49,8 @@ export default function UserMenu({ username, isAuthenticated }: Props) {
 
   async function handleSignOut() {
     setOpen(false);
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    trackEvent("signed_out");
+    await createClient().auth.signOut();
     router.push("/");
     router.refresh();
   }
@@ -46,16 +58,27 @@ export default function UserMenu({ username, isAuthenticated }: Props) {
   return (
     <div className={styles.wrap} ref={wrapRef}>
       <button
-        className={styles.avatar}
+        className={`${styles.avatar}${tier === "premium" ? ` ${styles.avatarPremium}` : ""}`}
         onClick={() => setOpen((o) => !o)}
-        aria-label="User menu"
+        aria-label="Account menu"
         aria-expanded={open}
+        aria-haspopup="menu"
       >
         {username[0].toUpperCase()}
       </button>
       {open && (
         <div className={styles.dropdown} role="menu">
-          <span className={styles.dropUsername}>{username}</span>
+          <span className={styles.dropUsername}>
+            {username}
+            {tier === "premium" && <span className={styles.badge}>Premium</span>}
+          </span>
+          <Link href="/history" className={styles.item} role="menuitem" onClick={() => setOpen(false)}>History &amp; stats</Link>
+          <Link href="/archive" className={styles.item} role="menuitem" onClick={() => setOpen(false)}>Archive</Link>
+          {tier === "premium" ? (
+            <Link href="/account/billing" className={styles.item} role="menuitem" onClick={() => setOpen(false)}>Manage subscription</Link>
+          ) : (
+            <Link href="/premium" className={`${styles.item} ${styles.itemAccent}`} role="menuitem" onClick={() => setOpen(false)}>Go Premium</Link>
+          )}
           <button onClick={handleSignOut} className={styles.signOut} role="menuitem">
             Sign out
           </button>

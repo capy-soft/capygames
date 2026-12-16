@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { getViewer } from "@/lib/viewer";
+import { getStripe, priceIdFor, siteOrigin, PLANS, type Plan } from "@/lib/stripe";
+import { customerFor } from "@/lib/billing";
+
+// POST { plan: "monthly" | "yearly" } → { url } of a Stripe Checkout page.
+export async function POST(request: Request) {
+  const { plan } = (await request.json().catch(() => ({}))) as { plan?: string };
+  if (!plan || !(plan in PLANS)) return NextResponse.json({ error: "Unknown plan" }, { status: 400 });
+
+  const viewer = await getViewer();
+  if (!viewer.user) return NextResponse.json({ error: "Sign in first", signIn: true }, { status: 401 });
+  if (viewer.tier === "premium") return NextResponse.json({ error: "Already Premium" }, { status: 409 });
+
+  const price = priceIdFor(plan as Plan);
+  if (!price) return NextResponse.json({ error: "Checkout isn't set up yet" }, { status: 503 });
+
+  try {
+    const origin = siteOrigin(request);
+    const customer = await customerFor(viewer.user.id, viewer.user.email);
+    const session = await getStripe().checkout.sessions.create({
+      mode: "subscription",
+      customer,
+      client_reference_id: viewer.user.id,
+      line_items: [{ price, quantity: 1 }],
+      subscription_data: { metadata: { user_id: viewer.user.id } },
+      allow_promotion_codes: true,
+      success_url: `${origin}/premium?checkout=success`,
+      cancel_url: `${origin}/premium?checkout=cancel`,
+    });
+    return NextResponse.json({ url: session.url });
+  } catch (e) {
+    console.error("[stripe/checkout]", e);
+    return NextResponse.json({ error: "Couldn't start checkout. Please try again." }, { status: 500 });
+  }
+}
