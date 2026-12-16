@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const guide = GUIDES[game];
   if (!guide) return {};
   return {
-    title: { absolute: guide.title },
+    title: guide.title,
     description: guide.intro.slice(0, 158),
     alternates: { canonical: `/how-to-play/${game}` },
     openGraph: { title: guide.title, description: guide.intro, url: `/how-to-play/${game}` },

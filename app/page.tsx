@@ -53,7 +53,7 @@ export default async function Home() {
           "@type": "WebSite",
           name: SITE_NAME,
           url: SITE_URL,
-          description: "Daily logic puzzles. Same grid for everyone, fastest time wins.",
+          description: "Daily logic puzzles: Nonogram, Sudoku, Kakuro, Bridges and Nonomini.",
         },
         {
           "@context": "https://schema.org",
@@ -69,11 +69,11 @@ export default async function Home() {
 
       <div className={styles.hero}>
         <p className={styles.eyebrow}>Daily · Puzzle</p>
-        <h1 className={styles.heroHead}>Daily puzzles. Beat the clock.</h1>
+        <h1 className={styles.heroHead}>Daily logic puzzles.</h1>
         <p className={styles.heroSub}>
           {doneCount > 0
             ? `${doneCount} solved today.`
-            : "Same grid for everyone. Fastest time wins."}
+            : "A new puzzle in each game, every day."}
         </p>
       </div>
 
@@ -103,11 +103,10 @@ export default async function Home() {
         </div>
       )}
 
-      <section className={styles.about} aria-labelledby="about-h">
-        <h2 id="about-h" className={styles.aboutHead}>One grid. Everyone. Fastest time wins.</h2>
+      <section className={styles.about} aria-label="About Capygames">
         <p>
-          Classic logic puzzles with a new grid every day. Every player gets the same one, so every time is
-          comparable. No guessing needed. Just logic and speed.
+          Capygames brings classic logic puzzles together in one place, with a fresh puzzle in each game every day.
+          Sign in to keep your times and streaks.
         </p>
         <ul className={styles.guides}>
           {GAMES.map((g) => (

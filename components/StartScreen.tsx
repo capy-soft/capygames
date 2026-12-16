@@ -81,8 +81,8 @@ export default function StartScreen({
           <Nudge
             placement="result_guest"
             kind="signup"
-            title="Make it count"
-            body="Sign up to save your time and stack up against friends."
+            title="Save this time"
+            body="Create an account to keep your times and streaks."
             cta="Sign up"
             href={`/signup?next=/play/${game}`}
           />

@@ -38,7 +38,7 @@ export default function CompleteForm({ next }: { next: string }) {
   const hintClass = status === "ok" ? ` ${styles.hintOk}` : status === "taken" || status === "invalid" ? ` ${styles.hintBad}` : "";
 
   return (
-    <AuthCard title="Choose a username" sub="Shown on leaderboards.">
+    <AuthCard title="Choose a username" sub="This is the name other players will see.">
       <form onSubmit={handleSubmit} className={styles.form}>
         <label className={styles.label}>
           Username
