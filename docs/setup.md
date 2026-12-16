@@ -30,8 +30,11 @@ from the `subscriptions` table, which only the Stripe webhook writes.
    `npm run migrate -- --dry-run` lists pending ones; `npm run migrate` applies them. The first run
    on the existing production database is `npm run migrate -- --baseline`, which records the baseline
    as already applied. `npm run test:db` checks them against a local Postgres (see `scripts/test-db.ts`).
-2. Auth → URL configuration: Site URL `https://capygames.vercel.app`; add redirect URLs
-   `https://capygames.vercel.app/**`, `https://*-capysoft.vercel.app/**`, `http://localhost:3113/**`.
+2. Auth → URL configuration (production project): Site URL `https://capygames.vercel.app`; redirect
+   URL `https://capygames.vercel.app/**` (add the custom domain once there is one). Not the preview
+   wildcard: `*-capysoft.vercel.app` matches every preview of every project on the team, and previews
+   have their own project. A redirect Supabase doesn't allow falls back to the Site URL, which a new
+   project sets to `http://localhost:3000`.
 3. Auth → Emails → Confirm signup: change the link to
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/`
    and Reset password to
@@ -52,8 +55,9 @@ from the dashboard before testing.
    preview builds applies pending migrations to the preview database and refuses the production
    project. To run them by hand, put its Session pooler URI in `.env.preview.local` as
    `DATABASE_URL` and run `npm run migrate -- --env .env.preview.local`.
-3. Auth → URL configuration as above, with Site URL `https://capygames.vercel.app`.
-   Turning off "Confirm email" makes test signups quicker.
+3. Auth → URL configuration: Site URL `https://capygames-git-staging-capysoft.vercel.app`; redirect
+   URLs `https://*-capysoft.vercel.app/**` and `http://localhost:3113/**`. Turning off
+   "Confirm email" makes test signups quicker.
 4. Puzzles fill themselves: `instrumentation.ts` inserts two weeks either side of today when
    a preview starts, and skips the production project.
 
