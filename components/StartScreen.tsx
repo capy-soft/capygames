@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fmt } from "@/lib/daily";
 import Nudge from "@/components/Nudge";
@@ -16,7 +15,8 @@ interface Props {
   streak: number;
   bestSeconds: number | null;
   status: "new" | "in_progress" | "solved";
-  startedAt?: number | null;
+  /** Active time already spent on an unfinished puzzle. */
+  elapsedSeconds: number;
   onPlay: () => void;
   game: string;
   tier: Tier;
@@ -25,20 +25,11 @@ interface Props {
 }
 
 export default function StartScreen({
-  gameName, gameJp, glyph, rule, dailyNumber, streak, bestSeconds, status, startedAt, onPlay, game, tier, isArchive, playDate,
+  gameName, gameJp, glyph, rule, dailyNumber, streak, bestSeconds, status, elapsedSeconds, onPlay, game, tier, isArchive, playDate,
 }: Props) {
-  const [elapsed, setElapsed] = useState(0);
-
-  // Snapshot how much time was already spent — static, not ticking.
-  // The live clock only starts once the user clicks Continue.
-  useEffect(() => {
-    if (status !== "in_progress" || !startedAt) return;
-    setElapsed(Math.floor((Date.now() - startedAt) / 1000));
-  }, [status, startedAt]);
-
   const actionLabel =
     status === "solved" ? "See result" :
-    status === "in_progress" ? `Continue · ${fmt(elapsed)}` :
+    status === "in_progress" ? `Continue · ${fmt(elapsedSeconds)}` :
     "Play";
 
   return (

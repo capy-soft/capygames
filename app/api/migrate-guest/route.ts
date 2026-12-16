@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { isTodaySomewhere } from "@/lib/daily";
 import { NextResponse } from "next/server";
 
 interface GuestEntry {
@@ -7,52 +8,52 @@ interface GuestEntry {
   duration_seconds: number | null;
 }
 
+// After sign-up or sign-in, carry over today's guest progress from this
+// browser. Guest solves keep the streak going but are never ranked: the
+// server didn't see them start or check their answers.
 export async function POST(req: Request) {
-  const { date, progress } = await req.json() as {
-    date: string;
-    progress: Record<string, GuestEntry>;
+  const { date, progress } = ((await req.json().catch(() => null)) ?? {}) as {
+    date?: string;
+    progress?: Record<string, GuestEntry>;
   };
 
-  if (!date || typeof progress !== "object") {
+  if (typeof date !== "string" || !progress || typeof progress !== "object") {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
+  // Only a day that is still "today" for someone: no back-filling old streaks.
+  if (!isTodaySomewhere(date)) return NextResponse.json({ ok: true, migrated: 0 });
 
   const userClient = await createClient();
   const { data: { user } } = await userClient.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  // Service role needed to read puzzles (no client RLS policy on that table)
   const service = createServiceClient();
-  const { data: puzzles } = await service
-    .from("puzzles")
-    .select("id, game")
-    .eq("play_date", date);
+  const { data: puzzles } = await service.from("puzzles").select("id, game").eq("play_date", date);
+  if (!puzzles?.length) return NextResponse.json({ ok: true, migrated: 0 });
 
-  if (!puzzles?.length) return NextResponse.json({ ok: true });
-
+  let migrated = 0;
   for (const [game, prog] of Object.entries(progress)) {
     const puzzle = puzzles.find((p) => p.game === game);
-    if (!puzzle) continue;
+    if (!puzzle || !prog) continue;
 
-    // Don't downgrade a solved record
-    const { data: existing } = await userClient
-      .from("progress")
-      .select("status")
-      .eq("puzzle_id", puzzle.id)
-      .maybeSingle();
-    if (existing?.status === "solved") continue;
-
-    await userClient.from("progress").upsert(
-      {
-        user_id: user.id,
-        puzzle_id: puzzle.id,
-        status: prog.status === "solved" ? "solved" : "in_progress",
-        duration_seconds: prog.duration_seconds ?? null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,puzzle_id" },
-    );
+    if (prog.status === "solved" && typeof prog.duration_seconds === "number" && prog.duration_seconds >= 1) {
+      // record_solve leaves an existing solve untouched.
+      const { error } = await service.rpc("record_solve", {
+        p_user_id: user.id,
+        p_puzzle_id: puzzle.id,
+        p_seconds: Math.round(prog.duration_seconds),
+        p_assisted: false,
+        p_ranked: false,
+        p_daily: true,
+      });
+      if (!error) migrated++;
+    } else if (prog.status === "in_progress") {
+      // Mark it started; the server clock starts now, so a later solve is
+      // ranked only if the carried-over guest time still fits.
+      const { error } = await service.rpc("start_puzzle", { p_user_id: user.id, p_puzzle_id: puzzle.id });
+      if (!error) migrated++;
+    }
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, migrated });
 }

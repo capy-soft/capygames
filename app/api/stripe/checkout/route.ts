@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getViewer } from "@/lib/viewer";
 import { getStripe, priceIdFor, siteOrigin, PLANS, type Plan } from "@/lib/stripe";
-import { customerFor } from "@/lib/billing";
+import { customerFor, hasLiveSubscription, syncCustomer } from "@/lib/billing";
 
 // POST { plan: "monthly" | "yearly" } → { url } of a Stripe Checkout page.
 export async function POST(request: Request) {
@@ -18,11 +18,18 @@ export async function POST(request: Request) {
   try {
     const origin = siteOrigin(request);
     const customer = await customerFor(viewer.user.id, viewer.user.email);
+    // Our row can lag Stripe (a webhook still on its way, or one that failed).
+    // Ask Stripe directly so a second checkout can't start a second subscription.
+    if (await hasLiveSubscription(customer)) {
+      await syncCustomer(customer);
+      return NextResponse.json({ error: "Already Premium" }, { status: 409 });
+    }
     const session = await getStripe().checkout.sessions.create({
       mode: "subscription",
       customer,
       client_reference_id: viewer.user.id,
       line_items: [{ price, quantity: 1 }],
+      metadata: { plan },
       subscription_data: { metadata: { user_id: viewer.user.id } },
       allow_promotion_codes: true,
       success_url: `${origin}/premium?checkout=success`,

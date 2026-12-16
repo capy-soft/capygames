@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GAMES, RULES } from "@/lib/rules";
-import { todayUTC, dailyNumber } from "@/lib/daily";
+import { dailyNumber } from "@/lib/daily";
+import { getToday } from "@/lib/today";
 import { getViewer } from "@/lib/viewer";
 import { loadGameView } from "@/lib/puzzles/load";
 import GamePage from "./GamePage";
@@ -27,9 +28,9 @@ export default async function PlayPage({ params }: Props) {
   const gameMeta = GAMES.find((g) => g.id === game);
   if (!gameMeta) notFound();
 
-  const today = todayUTC();
+  const today = await getToday();
   const viewer = await getViewer();
-  const view = await loadGameView(game, today, viewer);
+  const view = await loadGameView(game, today, today, viewer);
   if (!view) return <NoPuzzle gameName={gameMeta.name} />;
 
   return (

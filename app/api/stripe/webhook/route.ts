@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
-import { syncSubscription } from "@/lib/billing";
+import { syncCustomer } from "@/lib/billing";
 import { trackServer } from "@/lib/analytics-server";
 
 // Stripe → us. Subscribe the endpoint to: checkout.session.completed,
@@ -21,24 +21,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Bad signature" }, { status: 400 });
   }
 
+  // Every event only says "this customer changed": we then read the customer's
+  // current subscriptions from Stripe, so out-of-order or retried events can't
+  // leave an old status behind.
+  const customerOf = (c: string | { id: string } | null): string | null =>
+    typeof c === "string" ? c : c?.id ?? null;
+
   try {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object;
-        if (session.mode === "subscription" && session.subscription) {
-          const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
-          const sub = await stripe.subscriptions.retrieve(subId);
-          await syncSubscription(sub);
-          await trackServer("subscription_activated", { price: sub.items.data[0]?.price?.id ?? null });
+        const customer = customerOf(session.customer);
+        if (session.mode === "subscription" && customer) {
+          await syncCustomer(customer);
+          await trackServer("subscription_activated", { plan: session.metadata?.plan ?? null });
         }
         break;
       }
       case "customer.subscription.created":
       case "customer.subscription.updated":
-        await syncSubscription(event.data.object);
+        await syncCustomer(customerOf(event.data.object.customer)!);
         break;
       case "customer.subscription.deleted":
-        await syncSubscription(event.data.object);
+        await syncCustomer(customerOf(event.data.object.customer)!);
         await trackServer("subscription_canceled");
         break;
       default:

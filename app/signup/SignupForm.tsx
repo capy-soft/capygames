@@ -59,7 +59,7 @@ export default function SignupForm({ next }: { next: string }) {
       router.push(`/signup/complete?next=${encodeURIComponent(next)}`);
       return;
     }
-    await migrateGuestProgress(new Date().toISOString().slice(0, 10));
+    await migrateGuestProgress();
     router.push(next);
     router.refresh();
   }

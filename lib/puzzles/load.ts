@@ -1,6 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Viewer } from "@/lib/viewer";
-import { todayUTC } from "@/lib/daily";
+import { liveStreak } from "@/lib/streak";
 
 export interface GameView {
   puzzleId: number;
@@ -13,8 +13,8 @@ export interface GameView {
   solvedAnswer: string | null;
 }
 
-/** Load one game's puzzle for a date plus the viewer's progress on it. */
-export async function loadGameView(game: string, date: string, viewer: Viewer): Promise<GameView | null> {
+/** Load one game's puzzle for a date plus the viewer's progress on it. `today` is the viewer's local date. */
+export async function loadGameView(game: string, date: string, today: string, viewer: Viewer): Promise<GameView | null> {
   // Solution is only sent to the client when this user has already solved it.
   const { data: puzzle } = await createServiceClient()
     .from("puzzles")
@@ -39,7 +39,7 @@ export async function loadGameView(game: string, date: string, viewer: Viewer): 
   if (!user) return view;
 
   const [{ data: stats, error: statsError }, { data: progress, error: progressError }] = await Promise.all([
-    supabase.from("stats").select("current_streak, best_seconds").eq("user_id", user.id).eq("game", game).maybeSingle(),
+    supabase.from("stats").select("current_streak, best_seconds, last_solved_date").eq("user_id", user.id).eq("game", game).maybeSingle(),
     supabase.from("progress").select("status, duration_seconds, assisted").eq("user_id", user.id).eq("puzzle_id", puzzle.id).maybeSingle(),
   ]);
   if (statsError) console.error("[loadGameView] stats query error:", statsError.message);
@@ -55,26 +55,8 @@ export async function loadGameView(game: string, date: string, viewer: Viewer): 
   }
 
   if (stats) {
-    view.streak = stats.current_streak ?? 0;
+    view.streak = liveStreak(stats.current_streak, stats.last_solved_date, today);
     view.bestSeconds = stats.best_seconds ?? null;
-  } else if (
-    date === todayUTC() &&
-    progress?.status === "solved" &&
-    progress.duration_seconds != null &&
-    progress.duration_seconds >= 1
-  ) {
-    // Stats row missing for today's solved puzzle — backfill by replaying record_solve.
-    // Both progress and stats use ON CONFLICT DO UPDATE so this is safe to repeat.
-    const { data: repaired } = await supabase.rpc("record_solve", {
-      p_puzzle_id: puzzle.id,
-      p_seconds: progress.duration_seconds,
-      p_assisted: progress.assisted ?? false,
-    });
-    const rs = (Array.isArray(repaired) ? repaired[0] : repaired) as { current_streak?: number; best_seconds?: number | null } | null;
-    if (rs) {
-      view.streak = rs.current_streak ?? 0;
-      view.bestSeconds = rs.best_seconds ?? null;
-    }
   }
 
   return view;

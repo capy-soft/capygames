@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { GAMES } from "@/lib/rules";
 import { createServiceClient } from "@/lib/supabase/service";
-import { todayUTC } from "@/lib/daily";
+import { getToday } from "@/lib/today";
 import { getViewer } from "@/lib/viewer";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
 import SiteHeader from "@/components/SiteHeader";
@@ -21,7 +21,7 @@ interface GameStatus {
 }
 
 export default async function Home() {
-  const today = todayUTC();
+  const today = await getToday();
   const viewer = await getViewer();
   const progressMap: Record<string, GameStatus> = {};
 

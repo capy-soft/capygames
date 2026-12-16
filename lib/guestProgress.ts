@@ -1,3 +1,5 @@
+import { localToday } from "@/lib/daily";
+
 export interface GuestGameProgress {
   status: "in_progress" | "solved";
   duration_seconds: number | null;
@@ -38,7 +40,8 @@ export function setGuestProgress(
   }
 }
 
-export async function migrateGuestProgress(date: string): Promise<void> {
+/** Send this browser's guest progress for today (the player's local date) to their new account. */
+export async function migrateGuestProgress(date: string = localToday()): Promise<void> {
   try {
     const raw = localStorage.getItem(key(date));
     if (!raw) return;
