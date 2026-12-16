@@ -2,7 +2,7 @@ export const RULES: Record<string, string> = {
   nonogram:
     "Fill cells to match the row and column clues. Each number is the length of a run of filled squares, in order.",
   nonomini:
-    "A bite-size 5×5 nonogram. The clues give the run lengths, in order — same rules, quicker solve.",
+    "Fill cells to match the row and column clues on a 5×5 grid. Each number is the length of a run of filled squares, in order.",
   sudoku: "Fill every row, column and 3×3 box with the digits 1–9, with no repeats.",
   bridges:
     "Join the islands with bridges. Each island needs exactly its number of bridges; at most two between a pair, none crossing, and all islands connected.",
@@ -32,7 +32,7 @@ export const GAMES: GameMeta[] = [
     id: "nonomini",
     name: "Nonomini",
     jp: "ミニ",
-    desc: "A bite-size 5×5 nonogram — same idea, quicker solve.",
+    desc: "Uncover a hidden picture on a 5×5 grid.",
     live: true,
     glyph: `<svg width="34" height="34" viewBox="0 0 34 34"><g fill="currentColor"><rect x="9" y="6" width="7" height="7" rx="1.4"/><rect x="6" y="15" width="16" height="7" rx="1.4"/><rect x="11" y="24" width="9" height="7" rx="1.4"/></g></svg>`,
   },
