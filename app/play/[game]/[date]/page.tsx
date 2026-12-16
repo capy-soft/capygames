@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { GAMES, RULES } from "@/lib/rules";
-import { todayUTC, dailyNumber } from "@/lib/daily";
+import { dailyNumber } from "@/lib/daily";
+import { getToday } from "@/lib/today";
 import { getViewer, canPlayDate } from "@/lib/viewer";
 import { loadGameView } from "@/lib/puzzles/load";
 import GamePage from "../GamePage";
@@ -31,7 +32,7 @@ export default async function ArchivePlayPage({ params }: Props) {
   const gameMeta = GAMES.find((g) => g.id === game);
   if (!gameMeta || !DATE_RE.test(date) || Number.isNaN(Date.parse(date))) notFound();
 
-  const today = todayUTC();
+  const today = await getToday();
   if (date === today) redirect(`/play/${game}`);
   if (date > today) notFound();
 
@@ -40,7 +41,7 @@ export default async function ArchivePlayPage({ params }: Props) {
     return <ArchiveLocked tier={viewer.tier} gameName={gameMeta.name} date={date} returnTo={`/play/${game}/${date}`} />;
   }
 
-  const view = await loadGameView(game, date, viewer);
+  const view = await loadGameView(game, date, today, viewer);
   if (!view) return <NoPuzzle gameName={gameMeta.name} />;
 
   return (

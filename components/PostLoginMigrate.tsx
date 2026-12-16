@@ -10,8 +10,7 @@ export default function PostLoginMigrate() {
 
   useEffect(() => {
     if (!params.get("post_login")) return;
-    const today = new Date().toISOString().slice(0, 10);
-    migrateGuestProgress(today).finally(() => {
+    migrateGuestProgress().finally(() => {
       router.replace("/", { scroll: false });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps

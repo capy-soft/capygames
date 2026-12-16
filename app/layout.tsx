@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
+import TimeZoneSync from "@/components/TimeZoneSync";
 
 const zenMaru = Zen_Maru_Gothic({
   weight: ["500", "700"],
@@ -66,6 +67,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
+        <TimeZoneSync />
         <Analytics />
         <SpeedInsights />
       </body>

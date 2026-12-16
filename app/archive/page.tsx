@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GAMES } from "@/lib/rules";
-import { todayUTC } from "@/lib/daily";
+import { getToday } from "@/lib/today";
 import { getViewer } from "@/lib/viewer";
 import { createServiceClient } from "@/lib/supabase/service";
 import SiteHeader from "@/components/SiteHeader";
@@ -19,7 +19,7 @@ const DAYS = 60;
 
 export default async function ArchivePage() {
   const viewer = await getViewer();
-  const today = todayUTC();
+  const today = await getToday();
   const premium = viewer.tier === "premium";
 
   const { data: puzzles } = await createServiceClient()

@@ -30,7 +30,7 @@ export default function CompleteForm({ next }: { next: string }) {
       return;
     }
     trackEvent("username_chosen");
-    await migrateGuestProgress(new Date().toISOString().slice(0, 10));
+    await migrateGuestProgress();
     router.push(next);
     router.refresh();
   }

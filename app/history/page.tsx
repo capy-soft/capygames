@@ -8,19 +8,22 @@ import { createServiceClient } from "@/lib/supabase/service";
 import SiteHeader from "@/components/SiteHeader";
 import Nudge from "@/components/Nudge";
 import styles from "@/components/Content.module.css";
+import { getToday } from "@/lib/today";
+import { liveStreak } from "@/lib/streak";
 
 export const metadata: Metadata = { title: "Your history & stats", robots: { index: false } };
 
-interface StatRow { game: string; current_streak: number; longest_streak: number; best_seconds: number | null; total_solved: number }
+interface StatRow { game: string; current_streak: number; longest_streak: number; best_seconds: number | null; total_solved: number; last_solved_date: string | null }
 interface ProgressRow { puzzle_id: number; status: string; duration_seconds: number | null; assisted: boolean; updated_at: string | null }
 
 export default async function HistoryPage() {
   const viewer = await getViewer();
   if (!viewer.user) redirect("/login?next=/history");
   const { supabase, user, tier } = viewer;
+  const today = await getToday();
 
   const [{ data: stats }, { data: progress }] = await Promise.all([
-    supabase.from("stats").select("game, current_streak, longest_streak, best_seconds, total_solved").eq("user_id", user.id),
+    supabase.from("stats").select("game, current_streak, longest_streak, best_seconds, total_solved, last_solved_date").eq("user_id", user.id),
     supabase
       .from("progress")
       .select("puzzle_id, status, duration_seconds, assisted, updated_at")
@@ -59,7 +62,7 @@ export default async function HistoryPage() {
           return (
             <div key={g.id} className={styles.statCard}>
               <div className={styles.statTitle}>{g.name}</div>
-              <div className={styles.statRow}><span>Streak</span><b>{s?.current_streak ?? 0}</b></div>
+              <div className={styles.statRow}><span>Streak</span><b>{liveStreak(s?.current_streak, s?.last_solved_date, today)}</b></div>
               <div className={styles.statRow}><span>Longest</span><b>{s?.longest_streak ?? 0}</b></div>
               <div className={styles.statRow}><span>Best time</span><b>{s?.best_seconds ? fmt(s.best_seconds) : "—"}</b></div>
               <div className={styles.statRow}><span>Solved</span><b>{s?.total_solved ?? 0}</b></div>

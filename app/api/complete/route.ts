@@ -5,26 +5,34 @@ import { checkWin as sudokuCheckWin } from "@/lib/games/sudoku";
 import { checkWin as nonogramCheckWin } from "@/lib/games/nonogram";
 import { checkWin as kakuroCheckWin } from "@/lib/games/kakuro";
 import { checkWin as bridgesCheckWin, Island } from "@/lib/games/bridges";
-import { todayUTC } from "@/lib/daily";
+import { getToday } from "@/lib/today";
+import { liveStreak } from "@/lib/streak";
 import { NextResponse } from "next/server";
 
 const MIN_SECONDS = 3; // sub-human floor
+// Allowance for request latency and clock rounding when comparing the
+// browser's timer with the server's start time.
+const CLOCK_SLACK_SECONDS = 5;
 
 export async function POST(request: Request) {
-  const body = await request.json();
-  const { game, date, clientSeconds, submission, assisted } = body as {
-    game: string;
+  const body = await request.json().catch(() => null);
+  const { game, date, clientSeconds, submission, assisted } = (body ?? {}) as {
+    game?: string;
     date?: string;
-    clientSeconds: number;
-    submission: unknown;
-    assisted: boolean;
+    clientSeconds?: number;
+    submission?: unknown;
+    assisted?: boolean;
   };
 
-  if (typeof clientSeconds !== "number" || clientSeconds < MIN_SECONDS) {
+  if (typeof game !== "string") {
+    return NextResponse.json({ error: "Invalid game" }, { status: 400 });
+  }
+  if (typeof clientSeconds !== "number" || !Number.isFinite(clientSeconds) || clientSeconds < MIN_SECONDS) {
     return NextResponse.json({ error: "Invalid time" }, { status: 400 });
   }
+  const seconds = Math.round(clientSeconds);
 
-  const today = todayUTC();
+  const today = await getToday();
   const playDate = date ?? today;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(playDate)) {
     return NextResponse.json({ error: "Invalid date" }, { status: 400 });
@@ -56,61 +64,61 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Incorrect solution" }, { status: 400 });
   }
 
-  const { user, supabase: userClient, tier } = viewer;
-  const isToday = playDate === today;
-  await trackServer("solve_recorded", { game, tier, archive: !isToday });
+  const { user, tier } = viewer;
+  const isDaily = playDate === today;
+  await trackServer("solve_recorded", { game, tier, archive: !isDaily });
 
   if (!user) {
     // Guest mode: just return success, no persistence
     return NextResponse.json({ streak: 0, best: null, rank: null });
   }
 
-  if (isToday) {
-    // record_solve handles progress + streak + best atomically
-    const { data: stats, error: rpcError } = await userClient.rpc("record_solve", {
-      p_puzzle_id: puzzle.id,
-      p_seconds: clientSeconds,
-      p_assisted: assisted ?? false,
-    });
+  // A time is ranked only if the server saw the puzzle start (/api/start) and
+  // the browser's active time fits inside the wall time since then.
+  const { data: started } = await service
+    .from("progress")
+    .select("started_at")
+    .eq("user_id", user.id)
+    .eq("puzzle_id", puzzle.id)
+    .maybeSingle();
+  const startedAt = started?.started_at ? Date.parse(started.started_at as string) : NaN;
+  const serverSeconds = (Date.now() - startedAt) / 1000;
+  const ranked = !assisted && Number.isFinite(serverSeconds) && seconds <= serverSeconds + CLOCK_SLACK_SECONDS;
 
-    if (rpcError) {
-      return NextResponse.json({ error: rpcError.message }, { status: 500 });
-    }
-
-    // PostgREST wraps composite-type returns in an array even for single-row functions
-    const statsRow = Array.isArray(stats) ? stats[0] : stats;
-
-    // Direct DB read as definitive fallback — guards against null-wrapped RPC returns
-    const { data: freshStats } = await userClient
-      .from("stats")
-      .select("current_streak, best_seconds")
-      .eq("user_id", user.id)
-      .eq("game", puzzle.game)
-      .single();
-
-    return NextResponse.json({
-      streak: freshStats?.current_streak ?? statsRow?.current_streak ?? 0,
-      best: freshStats?.best_seconds ?? statsRow?.best_seconds ?? null,
-      rank: null,
-    });
+  // record_solve is server-only and keeps the first solve of a puzzle.
+  const { data: stats, error: rpcError } = await service.rpc("record_solve", {
+    p_user_id: user.id,
+    p_puzzle_id: puzzle.id,
+    p_seconds: seconds,
+    p_assisted: assisted === true,
+    p_ranked: ranked,
+    p_daily: isDaily,
+  });
+  if (rpcError) {
+    console.error("[complete] record_solve failed:", rpcError.message);
+    return NextResponse.json({ error: "Couldn't save your solve. Try again." }, { status: 500 });
   }
 
-  // Archive solve: record progress only, no streak/best update
-  const { error: upErr } = await userClient.from("progress").upsert(
-    {
-      user_id: user.id,
-      puzzle_id: puzzle.id,
-      status: "solved",
-      duration_seconds: clientSeconds,
-      completed_at: new Date().toISOString(),
-      assisted: assisted ?? false,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,puzzle_id" },
-  );
-  if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
+  // PostgREST wraps composite-type returns in an array even for single-row functions
+  const row = (Array.isArray(stats) ? stats[0] : stats) as
+    | { current_streak: number | null; best_seconds: number | null; last_solved_date: string | null }
+    | null;
 
-  return NextResponse.json({ streak: null, best: null, rank: null });
+  const { data: solved } = await service
+    .from("progress")
+    .select("duration_seconds")
+    .eq("user_id", user.id)
+    .eq("puzzle_id", puzzle.id)
+    .single();
+
+  return NextResponse.json({
+    streak: isDaily ? liveStreak(row?.current_streak, row?.last_solved_date, today) : null,
+    best: isDaily ? (row?.best_seconds ?? null) : null,
+    // The recorded time: the first solve's, if this puzzle was solved before.
+    seconds: solved?.duration_seconds ?? seconds,
+    ranked,
+    rank: null,
+  });
 }
 
 function validateSubmission(
