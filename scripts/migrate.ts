@@ -2,34 +2,36 @@
  * Apply pending supabase/migrations to DATABASE_URL (from .env.local, or the
  * file after --env).
  *
- *   npx tsx scripts/migrate.ts --dry-run    # list pending, change nothing
- *   npx tsx scripts/migrate.ts --baseline   # first run on a database created before
+ *   pnpm migrate --dry-run    # list pending, change nothing
+ *   pnpm migrate --baseline   # first run on a database created before
  *                                           # migrations: mark the baseline applied, then apply the rest
- *   npx tsx scripts/migrate.ts              # apply pending
- *   npx tsx scripts/migrate.ts --env .env.preview.local   # the preview database
+ *   pnpm migrate              # apply pending
+ *   pnpm migrate --env .env.preview.local   # the preview database
  *
  * History goes in supabase_migrations.schema_migrations, the Supabase CLI's table.
  */
-import { config } from "dotenv";
-import { appliedVersions, apply, clientFor, markApplied, readMigrations } from "./lib/migrations";
+import { config } from 'dotenv';
 
-const envAt = process.argv.indexOf("--env");
-const envFile = envAt >= 0 ? process.argv[envAt + 1] : ".env.local";
+import { appliedVersions, apply, clientFor, markApplied, readMigrations } from './lib/migrations';
+
+const envAt = process.argv.indexOf('--env');
+const envFile = envAt >= 0 ? process.argv[envAt + 1] : '.env.local';
 // override: the file decides which database, never a DATABASE_URL left in the shell.
 config({ path: envFile, quiet: true, override: true });
 
-const url = process.env.DATABASE_URL;
-if (!url) {
+const maybeUrl = process.env.DATABASE_URL;
+if (!maybeUrl) {
   console.error(`Missing DATABASE_URL in ${envFile} (Supabase → Connect → Session pooler URI).`);
   process.exit(1);
 }
+const url = maybeUrl;
 
-const dryRun = process.argv.includes("--dry-run");
-const baseline = process.argv.includes("--baseline");
+const dryRun = process.argv.includes('--dry-run');
+const baseline = process.argv.includes('--baseline');
 
 async function main() {
-  console.log(`database: ${new URL(url!).hostname} (from ${envFile})`);
-  const client = clientFor(url!);
+  console.log(`database: ${new URL(url).hostname} (from ${envFile})`);
+  const client = clientFor(url);
   await client.connect();
   try {
     const migrations = readMigrations();
@@ -37,14 +39,20 @@ async function main() {
     const applied = await appliedVersions(client, { create: !dryRun });
 
     if (baseline) {
-      if (applied.size > 0) throw new Error("--baseline is only for a database with no migration history.");
-      if (!dryRun) await markApplied(client, migrations[0]);
-      applied.add(migrations[0].version);
-      console.log(`baseline ${migrations[0].version}_${migrations[0].name} marked applied`);
+      if (applied.size > 0)
+        throw new Error('--baseline is only for a database with no migration history.');
+      const [first] = migrations;
+      if (!first) throw new Error('--baseline needs at least one migration.');
+      if (!dryRun) await markApplied(client, first);
+      applied.add(first.version);
+      console.log(`baseline ${first.version}_${first.name} marked applied`);
     }
 
     const pending = migrations.filter((m) => !applied.has(m.version));
-    if (pending.length === 0) return console.log("Up to date.");
+    if (pending.length === 0) {
+      console.log('Up to date.');
+      return;
+    }
     for (const m of pending) {
       if (dryRun) {
         console.log(`pending ${m.version}_${m.name}`);
@@ -58,7 +66,7 @@ async function main() {
   }
 }
 
-main().catch((e) => {
+main().catch((e: unknown) => {
   console.error((e as Error).message);
   process.exit(1);
 });

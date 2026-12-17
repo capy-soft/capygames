@@ -1,0 +1,298 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { fmt } from '@/lib/daily';
+import { isComplete, lineMatches } from '@/lib/games/nonogram';
+import { cn } from '@/lib/utils';
+
+import styles from './nonogram.module.css';
+
+interface Props {
+  puzzleId: number;
+  clues: { rows: number[][]; cols: number[][] };
+  /** The puzzle time to show (the play page owns the clock). */
+  seconds: number;
+  initialSolved?: boolean;
+  solvedAnswer?: string | null;
+  glyph?: string;
+  onSolve?: (assisted: boolean, submission: number[]) => void;
+}
+
+export function Nonogram({
+  puzzleId,
+  clues,
+  seconds,
+  initialSolved = false,
+  solvedAnswer,
+  onSolve,
+}: Props) {
+  const N = clues.rows.length;
+  const BOARD_KEY = `cg_board_${puzzleId}`;
+
+  const [grid, setGrid] = useState<number[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(BOARD_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored) as number[];
+          // Only restore if the board has actual content — an all-zeros board means
+          // the save happened before any moves and should not block solvedAnswer reconstruction.
+          if (Array.isArray(parsed) && parsed.length === N * N && parsed.some((v) => v !== 0))
+            return parsed;
+        }
+      } catch {}
+    }
+    // No localStorage (or empty board) — reconstruct from server answer if already solved
+    if (initialSolved && solvedAnswer?.length === N * N) {
+      return Array.from(solvedAnswer, (c) => (c === '1' ? 1 : 2));
+    }
+    return new Array<number>(N * N).fill(0);
+  });
+
+  const [tool, setTool] = useState<1 | 2>(1);
+  const [history, setHistory] = useState<number[][]>([]);
+  const [solved, setSolved] = useState(initialSolved);
+  const [cellSize, setCellSize] = useState(N <= 6 ? 54 : 38);
+
+  // Refs for drag state — avoids stale closure issues in event handlers
+  const drawingRef = useRef(false);
+  const drawValRef = useRef(0);
+  const axisRef = useRef<'row' | 'col' | null>(null);
+  const oxRef = useRef(0);
+  const oyRef = useRef(0);
+  const liveGridRef = useRef([...grid]); // definitive grid during drag
+  const solvedRef = useRef(initialSolved);
+
+  // Keep liveGridRef in sync when grid changes outside a drag
+  useEffect(() => {
+    if (!drawingRef.current) liveGridRef.current = [...grid];
+  }, [grid]);
+
+  // Responsive cell sizing
+  useEffect(() => {
+    function resize() {
+      const cap = N <= 6 ? 54 : 38;
+      const gm = N <= 6 ? 2.6 : 3.4;
+      const avail = Math.min(window.innerWidth - 32, 560);
+      setCellSize(Math.max(22, Math.min(cap, Math.floor(avail / (N + gm)))));
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [N]);
+
+  // Save board to localStorage whenever grid changes
+  useEffect(() => {
+    if (!solvedRef.current) {
+      try {
+        localStorage.setItem(BOARD_KEY, JSON.stringify(grid));
+      } catch {}
+    }
+  }, [grid, BOARD_KEY]);
+
+  // Derived: which rows/cols are satisfied (for clue highlighting)
+  const satisfiedRows = clues.rows.map((clue, y) =>
+    lineMatches(grid.slice(y * N, (y + 1) * N), clue),
+  );
+  const satisfiedCols = clues.cols.map((clue, x) =>
+    lineMatches(
+      Array.from({ length: N }, (_, y) => grid[y * N + x] ?? 0),
+      clue,
+    ),
+  );
+
+  // Gutter width (row-clue area)
+  const gutterW = Math.round(cellSize * (N <= 6 ? 2.6 : 3.4));
+
+  function cellAt(cx: number, cy: number): [number, number] | null {
+    const el = document.elementFromPoint(cx, cy);
+    const d = el?.closest<HTMLElement>('[data-xy]');
+    if (!d?.dataset.xy) return null;
+    const [x = 0, y = 0] = d.dataset.xy.split(',').map(Number);
+    return [x, y];
+  }
+
+  function applyToLive(x: number, y: number): boolean {
+    if (axisRef.current === 'row' && y !== oyRef.current) return false;
+    if (axisRef.current === 'col' && x !== oxRef.current) return false;
+    const idx = y * N + x;
+    if (liveGridRef.current[idx] === drawValRef.current) return false;
+    liveGridRef.current[idx] = drawValRef.current;
+    return true;
+  }
+
+  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (solvedRef.current) return;
+    const pos = cellAt(e.clientX, e.clientY);
+    if (!pos) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const [x, y] = pos;
+    const t = e.button === 2 ? 2 : tool;
+    drawValRef.current = liveGridRef.current[y * N + x] === t ? 0 : t;
+    axisRef.current = null;
+    oxRef.current = x;
+    oyRef.current = y;
+    drawingRef.current = true;
+    setHistory((h) => [...h.slice(-39), [...liveGridRef.current]]);
+    applyToLive(x, y);
+    setGrid([...liveGridRef.current]);
+  }
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!drawingRef.current) return;
+    const pos = cellAt(e.clientX, e.clientY);
+    if (!pos) return;
+    const [x, y] = pos;
+    if (!axisRef.current && (x !== oxRef.current || y !== oyRef.current)) {
+      axisRef.current = x !== oxRef.current ? 'row' : 'col';
+    }
+    if (applyToLive(x, y)) setGrid([...liveGridRef.current]);
+  }
+
+  const endStroke = useCallback(() => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    axisRef.current = null;
+    // Check win
+    if (!solvedRef.current && isComplete(liveGridRef.current, clues.rows, clues.cols)) {
+      solvedRef.current = true;
+      setSolved(true);
+      onSolve?.(false, [...liveGridRef.current]);
+    }
+  }, [clues.rows, clues.cols, onSolve]);
+
+  useEffect(() => {
+    window.addEventListener('pointerup', endStroke);
+    window.addEventListener('pointercancel', endStroke);
+    return () => {
+      window.removeEventListener('pointerup', endStroke);
+      window.removeEventListener('pointercancel', endStroke);
+    };
+  }, [endStroke]);
+
+  function undo() {
+    const prev = history.at(-1);
+    if (!prev || solvedRef.current) return;
+    setHistory((h) => h.slice(0, -1));
+    liveGridRef.current = [...prev];
+    setGrid([...prev]);
+  }
+
+  function reset() {
+    if (solvedRef.current) return;
+    setHistory((h) => [...h, [...liveGridRef.current]]);
+    const empty = new Array<number>(N * N).fill(0);
+    liveGridRef.current = empty;
+    setGrid([...empty]);
+  }
+
+  // Hide the board only if solved with no state to display (no localStorage AND no solvedAnswer)
+  const hasBoard = !initialSolved || grid.some((v) => v !== 0);
+
+  return (
+    <div className={styles.wrap}>
+      {hasBoard && (
+        <div className={styles.board} style={{ paddingRight: gutterW }}>
+          {/* Col clues row */}
+          <div className={styles.colsRow}>
+            <div className={styles.corner} style={{ width: gutterW }} />
+            <div className={styles.colClues}>
+              {clues.cols.map((clue, x) => (
+                <div
+                  key={x}
+                  className={cn(styles.colClue, satisfiedCols[x] && styles.done)}
+                  style={{ width: cellSize }}
+                >
+                  {clue.map((n, i) => (
+                    <span key={i}>{n}</span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Main area: row clues + grid */}
+          <div className={styles.mainRow}>
+            <div className={styles.rowClues} style={{ width: gutterW }}>
+              {clues.rows.map((clue, y) => (
+                <div
+                  key={y}
+                  className={cn(styles.rowClue, satisfiedRows[y] && styles.done)}
+                  style={{ height: cellSize }}
+                >
+                  {clue.map((n, i) => (
+                    <span key={i}>{n}</span>
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            <div
+              className={cn(styles.grid, solved && styles.solved)}
+              style={{ gridTemplateColumns: `repeat(${N}, ${cellSize}px)` }}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              {Array.from({ length: N * N }, (_, i) => {
+                const x = i % N,
+                  y = (i / N) | 0;
+                const v = grid[i];
+                return (
+                  <div
+                    key={i}
+                    data-xy={`${x},${y}`}
+                    className={[
+                      styles.cell,
+                      v === 1 ? styles.fill : '',
+                      v === 2 ? styles.mark : '',
+                      N > 5 && (x + 1) % 5 === 0 ? styles.bx : '',
+                      N > 5 && (y + 1) % 5 === 0 ? styles.by : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    style={{ width: cellSize, height: cellSize }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {hasBoard && (
+        <div className={styles.toolbar}>
+          <button
+            className={cn(styles.toolBtn, tool === 1 && styles.active)}
+            onClick={() => setTool(1)}
+            aria-pressed={tool === 1}
+          >
+            Fill
+          </button>
+          <button
+            className={cn(styles.toolBtn, tool === 2 && styles.active)}
+            onClick={() => setTool(2)}
+            aria-pressed={tool === 2}
+          >
+            ✕ Mark
+          </button>
+          <button className={styles.toolBtn} onClick={undo} disabled={!history.length || solved}>
+            Undo
+          </button>
+          <button className={styles.toolBtn} onClick={reset} disabled={solved}>
+            Reset
+          </button>
+        </div>
+      )}
+
+      {solved && (
+        <div className={styles.winBanner}>
+          <strong>Puzzle solved!</strong>
+          {fmt(seconds)}
+        </div>
+      )}
+    </div>
+  );
+}

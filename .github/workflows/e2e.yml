@@ -1,0 +1,56 @@
+name: E2E
+
+# Vercel reports each deployment to GitHub. When one is ready, run the full
+# Playwright suite against it — previews on pull requests, production on main.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E (${{ github.event.deployment_status.environment }})
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # Headless runs only need Chromium's headless shell. Ubuntu runners ship Google
+      # Chrome, and with it the system libraries the shell needs, so there's no
+      # `--with-deps`: its apt step once hung a run for 20 minutes.
+      - name: Install Playwright's Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: pnpm exec playwright install --only-shell chromium
+      - name: Run Playwright against the deployment
+        env:
+          BASE_URL: ${{ github.event.deployment_status.environment_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          EXPECT_INDEXABLE: ${{ github.event.deployment_status.environment == 'Production' && '1' || '0' }}
+          # Optional private denylist (capy-web:validate → Forbidden strings).
+          FORBIDDEN_STRINGS: ${{ secrets.FORBIDDEN_STRINGS }}
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

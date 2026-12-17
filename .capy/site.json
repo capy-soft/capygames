@@ -1,0 +1,26 @@
+{
+  "name": "Capygames",
+  "slug": "capygames",
+  "createdAt": "2026-06-25",
+  "templateVersion": "0.11.0",
+  "github": {
+    "repo": "capy-soft/capygames"
+  },
+  "vercel": {
+    "scope": "capysoft",
+    "project": "capygames",
+    "productionUrl": "https://capygames.vercel.app",
+    "webAnalytics": true,
+    "speedInsights": false
+  },
+  "integrations": {
+    "database": "supabase",
+    "cms": null,
+    "commerce": "stripe",
+    "blob": false,
+    "email": null
+  },
+  "jira": null,
+  "designApprovedAt": "2026-06-25",
+  "launchedAt": "2026-06-25"
+}
