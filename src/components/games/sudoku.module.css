@@ -1,0 +1,264 @@
+/* --sc is the cell size, flows down to NumberPad via CSS var inheritance */
+.wrapper {
+  --sc: min(44px, calc((100vw - 64px) / 9));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 16px 16px 32px;
+  width: 100%;
+}
+
+/* Board card */
+.board {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+/* 9×9 grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(9, var(--sc));
+  grid-template-rows: repeat(9, var(--sc));
+  border: 2.5px solid var(--ink);
+  border-radius: 5px;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.cell {
+  width: var(--sc);
+  height: var(--sc);
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  /* User-entered digits in yuzu-ink; given digits in ink (overridden below) */
+  color: var(--yuzu-ink);
+  font-family: var(--maru);
+  font-size: calc(var(--sc) * 0.52);
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.08s;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rightmost column: no double border */
+.cell:nth-child(9n) {
+  border-right: none;
+}
+/* Bottom row: no double border */
+.cell:nth-child(n + 73) {
+  border-bottom: none;
+}
+
+/* Thicker box borders (after columns 3 and 6) */
+.boxRight {
+  border-right: 2.5px solid var(--ink) !important;
+}
+.boxBottom {
+  border-bottom: 2.5px solid var(--ink) !important;
+}
+
+/* Clue (given) digits: bold, ink color */
+.given {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Selected cell: solid orange fill so it's unmistakably visible */
+.selected,
+.selected.given {
+  background: var(--yuzu) !important;
+  color: var(--on-yuzu) !important;
+  z-index: 2;
+}
+
+/* Selected + conflict: red fill */
+.selBad,
+.selBad.given {
+  /* Darker than --danger so white digits keep 4.5:1 in both themes. */
+  background: #b03e28 !important;
+  color: #fff !important;
+  z-index: 2;
+}
+
+/* Peer cells: neutral gray tint (not warm) + full ink contrast */
+.peer {
+  background: rgba(110, 102, 91, 0.11);
+  color: var(--ink);
+}
+
+/* Same digit as selected: warm yuzu-wash tint */
+.sameVal {
+  background: var(--yuzu-wash);
+  color: var(--ink);
+}
+
+/* Conflict: red digit */
+.bad {
+  color: var(--danger) !important;
+}
+
+/* Notes grid inside empty cell */
+.noteGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 1px;
+}
+
+.noteGrid small {
+  font-size: calc(var(--sc) * 0.26);
+  font-family: var(--kaku);
+  color: var(--ink-soft);
+  display: grid;
+  place-items: center;
+  font-weight: 500;
+}
+
+/* Action row: Erase / Notes / Undo */
+.actions {
+  display: flex;
+  gap: 9px;
+  width: calc(9 * var(--sc) + 8 * 7px);
+  margin-top: 9px;
+}
+
+.act {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.84rem;
+  font-family: var(--kaku);
+  color: var(--ink-soft);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px 8px;
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    color 0.12s,
+    background 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.act:hover {
+  border-color: var(--yuzu);
+  color: var(--yuzu-ink);
+}
+
+.actOn {
+  border-color: var(--yuzu);
+  color: var(--yuzu-ink);
+  background: var(--yuzu-wash);
+  box-shadow: inset 0 0 0 1px var(--yuzu);
+}
+
+.actIcon {
+  font-size: 0.95rem;
+}
+
+.noteState {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--yuzu-ink);
+  letter-spacing: 0.04em;
+  min-width: 1.5ch;
+}
+
+/* Win overlay */
+.winOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(36, 30, 24, 0.45);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.winCard {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  animation: pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.winGlyph {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  background: var(--yuzu-wash-2);
+  border-radius: 14px;
+  margin-bottom: 4px;
+}
+
+.winTitle {
+  font-family: var(--maru);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.winTime {
+  font-family: var(--maru);
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: var(--yuzu-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.winSub {
+  font-family: var(--kaku);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}

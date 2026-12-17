@@ -1,0 +1,45 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo {
+  width: 38px;
+  height: auto;
+  flex: none;
+  filter: drop-shadow(0 2px 4px rgba(217, 112, 26, 0.22));
+}
+
+.title {
+  font-family: var(--maru);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.title span {
+  color: var(--yuzu-ink);
+}
+
+@media (max-width: 380px) {
+  .title {
+    font-size: 1.25rem;
+  }
+}

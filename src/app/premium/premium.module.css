@@ -1,0 +1,94 @@
+.plans {
+  margin-top: 18px;
+}
+
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.plan {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 18px 18px;
+  text-align: center;
+}
+
+.planBest {
+  border: 2px solid var(--yuzu);
+}
+
+.best {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--yuzu-deep);
+  color: var(--on-yuzu);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.planName {
+  font-family: var(--maru);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.price {
+  font-family: var(--maru);
+  font-weight: 700;
+  font-size: 2rem;
+  margin: 6px 0 2px;
+  color: var(--ink);
+}
+
+.price span {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  margin-left: 4px;
+}
+
+.note {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin-bottom: 14px;
+}
+
+.banner,
+.bannerMuted {
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+}
+
+.banner {
+  background: var(--yuzu-wash);
+  color: var(--ink);
+}
+
+.banner a {
+  color: var(--yuzu-ink);
+  font-weight: 700;
+}
+
+.bannerMuted {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.error {
+  margin-top: 10px;
+  text-align: center;
+  color: var(--danger);
+}
