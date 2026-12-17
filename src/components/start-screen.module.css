@@ -162,7 +162,7 @@
 }
 
 .backLink:hover {
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
 .guestNote {
