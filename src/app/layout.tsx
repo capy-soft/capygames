@@ -13,11 +13,15 @@ import { siteConfig } from '@/site.config';
 
 import manifest from '../../.capy/site.json';
 
+// Both faces ship hundreds of unicode-range slices for Japanese, and preloading
+// fetches every one of them (about 5 MB). Without it the browser downloads only
+// the slices a page actually uses.
 const zenMaru = Zen_Maru_Gothic({
   weight: ['500', '700'],
   subsets: ['latin'],
   variable: '--maru',
   display: 'swap',
+  preload: false,
 });
 
 const zenKaku = Zen_Kaku_Gothic_New({
@@ -25,6 +29,7 @@ const zenKaku = Zen_Kaku_Gothic_New({
   subsets: ['latin'],
   variable: '--kaku',
   display: 'swap',
+  preload: false,
 });
 
 // Applies the stored theme before first paint, so dark mode never flashes light.
