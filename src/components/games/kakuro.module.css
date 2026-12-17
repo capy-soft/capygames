@@ -27,6 +27,11 @@
   overflow: hidden;
 }
 
+/* Rows exist for assistive tech; the cells sit directly on the grid. */
+.row {
+  display: contents;
+}
+
 .cell {
   width: var(--kc);
   height: var(--kc);
@@ -102,6 +107,12 @@
   color: var(--yuzu-ink);
   font-variant-numeric: tabular-nums;
   transition: background 0.08s;
+}
+
+/* Inset, because the grid clips anything outside its cells. */
+.cell.answer:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -6px;
 }
 
 .cell.answer.sel {

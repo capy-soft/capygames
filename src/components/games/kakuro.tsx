@@ -72,6 +72,7 @@ export function Kakuro({
   const [solved, setSolved] = useState(initialSolved);
 
   const solvedRef = useRef(initialSolved);
+  const gridRef = useRef<HTMLDivElement>(null);
   const valsRef = useRef(vals);
   const selectedRef = useRef(selected);
 
@@ -165,6 +166,25 @@ export function Kakuro({
     [cells, N],
   );
 
+  // Arrow keys move the selection; when the board has focus, focus follows it,
+  // so the focus ring and the cell that takes the next digit never disagree.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!selected || !grid?.contains(document.activeElement)) return;
+    const button = grid.querySelector<HTMLButtonElement>(
+      `[data-cell="${selected[0]}-${selected[1]}"]`,
+    );
+    if (button && button !== document.activeElement) button.focus();
+  }, [selected]);
+
+  // The board is one Tab stop: the selected cell, or the first answer cell.
+  const tabStop = useMemo(() => {
+    if (selected) return selected;
+    for (let r = 0; r < N; r++)
+      for (let c = 0; c < N; c++) if (isAnswer(at(at(cells, r), c))) return [r, c] as const;
+    return null;
+  }, [selected, cells, N]);
+
   // Stable refs so keyboard handler doesn't re-register on every state change
   const enterRef = useRef(enter);
   const eraseRef = useRef(erase);
@@ -208,67 +228,109 @@ export function Kakuro({
   return (
     <div className={styles.wrap}>
       <div className={styles.board}>
-        <div className={styles.grid} style={{ '--cols': N } as React.CSSProperties}>
-          {cells.flatMap((row, r) =>
-            row.map((cell, c) => {
-              const key = `${r},${c}`;
-              const idx = r * N + c;
+        <div
+          ref={gridRef}
+          role="grid"
+          aria-label="Kakuro board"
+          className={styles.grid}
+          style={{ '--cols': N } as React.CSSProperties}
+        >
+          {cells.map((row, r) => (
+            <div key={r} role="row" className={styles.row}>
+              {row.map((cell, c) => {
+                const key = `${r},${c}`;
+                const idx = r * N + c;
 
-              if (cell === null) {
-                return <div key={idx} className={`${styles.cell} ${styles.black}`} />;
-              }
-
-              if (isAnswer(cell)) {
-                const v = vals[r]?.[c] ?? null;
-                const isSel = selected?.[0] === r && selected[1] === c;
-                const isPeer = selectedPeers.has(key) && !isSel;
-                const isBadCell = v !== null && isKBad(aRunOf, dRunOf, vals, r, c);
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    role="gridcell"
-                    aria-selected={isSel}
-                    aria-label={`Row ${r + 1}, column ${c + 1}${v === null ? ', empty' : `, ${v}`}`}
-                    className={cn(
-                      styles.cell,
-                      styles.answer,
-                      isSel && styles.sel,
-                      isPeer && styles.peer,
-                      isBadCell && styles.bad,
-                    )}
-                    onClick={() => {
-                      if (!solvedRef.current) setSelected([r, c]);
-                    }}
-                  >
-                    {v ?? ''}
-                  </button>
-                );
-              }
-
-              // Clue cell
-              const clue = cell;
-              return (
-                <div key={idx} className={`${styles.cell} ${styles.clue}`}>
-                  <svg className={styles.slash} viewBox="0 0 10 10" preserveAspectRatio="none">
-                    <line
-                      x1="0.5"
-                      y1="0"
-                      x2="10"
-                      y2="9.5"
-                      stroke="currentColor"
-                      strokeOpacity="0.45"
-                      strokeWidth="0.7"
+                if (cell === null) {
+                  return (
+                    <div
+                      key={idx}
+                      role="gridcell"
+                      aria-label="Blocked"
+                      className={`${styles.cell} ${styles.black}`}
                     />
-                  </svg>
-                  {clue.down !== undefined && <span className={styles.downNum}>{clue.down}</span>}
-                  {clue.across !== undefined && (
-                    <span className={styles.acrossNum}>{clue.across}</span>
-                  )}
-                </div>
-              );
-            }),
-          )}
+                  );
+                }
+
+                if (isAnswer(cell)) {
+                  const v = vals[r]?.[c] ?? null;
+                  const isSel = selected?.[0] === r && selected[1] === c;
+                  const isPeer = selectedPeers.has(key) && !isSel;
+                  const isBadCell = v !== null && isKBad(aRunOf, dRunOf, vals, r, c);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      role="gridcell"
+                      aria-selected={isSel}
+                      data-cell={`${r}-${c}`}
+                      tabIndex={tabStop?.[0] === r && tabStop[1] === c ? 0 : -1}
+                      aria-label={`Row ${r + 1}, column ${c + 1}${v === null ? ', empty' : `, ${v}`}`}
+                      className={cn(
+                        styles.cell,
+                        styles.answer,
+                        isSel && styles.sel,
+                        isPeer && styles.peer,
+                        isBadCell && styles.bad,
+                      )}
+                      onClick={() => {
+                        if (!solvedRef.current) setSelected([r, c]);
+                      }}
+                      onFocus={() => {
+                        if (!solvedRef.current) setSelected([r, c]);
+                      }}
+                    >
+                      {v ?? ''}
+                    </button>
+                  );
+                }
+
+                // Clue cell
+                const clue = cell;
+                return (
+                  <div
+                    key={idx}
+                    role="gridcell"
+                    aria-label={[
+                      'Clue',
+                      clue.down !== undefined ? `down ${clue.down}` : '',
+                      clue.across !== undefined ? `across ${clue.across}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                    className={`${styles.cell} ${styles.clue}`}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      className={styles.slash}
+                      viewBox="0 0 10 10"
+                      preserveAspectRatio="none"
+                    >
+                      <line
+                        x1="0.5"
+                        y1="0"
+                        x2="10"
+                        y2="9.5"
+                        stroke="currentColor"
+                        strokeOpacity="0.45"
+                        strokeWidth="0.7"
+                      />
+                    </svg>
+                    {clue.down !== undefined && (
+                      <span aria-hidden="true" className={styles.downNum}>
+                        {clue.down}
+                      </span>
+                    )}
+                    {clue.across !== undefined && (
+                      <span aria-hidden="true" className={styles.acrossNum}>
+                        {clue.across}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
 
