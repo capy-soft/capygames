@@ -28,7 +28,12 @@ export async function POST(request: Request) {
       await syncCustomer(customer);
       return NextResponse.json({ error: 'Already Premium' }, { status: 409 });
     }
+    // Checkout Studio settings, so the page matches the configuration in the
+    // Stripe dashboard. Phone numbers aren't collected: Premium doesn't need one.
     const session = await getStripe().checkout.sessions.create({
+      ui_mode: 'hosted_page',
+      integration_identifier: 'hosted_web_0001',
+      origin_context: 'web',
       mode: 'subscription',
       customer,
       client_reference_id: viewer.user.id,
@@ -36,6 +41,10 @@ export async function POST(request: Request) {
       metadata: { plan },
       subscription_data: { metadata: { user_id: viewer.user.id } },
       allow_promotion_codes: true,
+      billing_address_collection: 'auto',
+      payment_method_collection: 'always',
+      submit_type: 'auto',
+      automatic_tax: { enabled: false },
       success_url: `${origin}/premium?checkout=success`,
       cancel_url: `${origin}/premium?checkout=cancel`,
     });
