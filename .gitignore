@@ -1,7 +1,39 @@
-/.idea/
-node_modules
-.next
-.vercel
-.env*
-tsconfig.tsbuildinfo
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+coverage/
+playwright-report/
+test-results/
+blob-report/
+# snapshots the Playwright MCP writes when reviewer agents run from the repo
+.playwright-mcp/
+# Claude Code worktrees
+.claude/worktrees/
+
+# env — real values come from `vercel env pull`
+.env
+.env*.local
 !.env.example
+
+# vercel
+.vercel/
+
+# capy-web working files that don't belong in history
+.capy/reports/
+.capy/screenshots/
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.pem
+npm-debug.log*
+pnpm-debug.log*
