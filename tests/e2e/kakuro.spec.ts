@@ -28,3 +28,19 @@ test('kakuro takes digits in the focused cell', async ({ page }) => {
   await page.keyboard.press('7');
   await expect(board.getByRole('gridcell', { name: `${position}, 7` })).toBeFocused();
 });
+
+// Kakuro has no size variable of its own, and the pad's fixed 44px keys pushed
+// "9" off a phone screen, where it couldn't be tapped.
+test('every number pad key fits on screen', async ({ page }) => {
+  for (const game of ['kakuro', 'sudoku']) {
+    await page.goto(`/play/${game}`);
+    await page.getByRole('button', { name: /^(Play|Continue)/ }).click();
+    const nine = page.getByRole('button', { name: 'Enter 9' });
+    await expect(nine).toBeVisible();
+    const box = await nine.boundingBox();
+    const width = page.viewportSize()?.width ?? 0;
+    expect(box && box.x + box.width, `${game}: "9" ends past the screen edge`).toBeLessThanOrEqual(
+      width,
+    );
+  }
+});

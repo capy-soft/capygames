@@ -1,16 +1,18 @@
-/* --sc inherited from Sudoku's .wrapper; fallback to 44px */
+/* Key size: Sudoku's --sc when set, otherwise 44px shrunk to fit the screen,
+   so all nine keys fit on a phone in every game. */
 .pad {
+  --key: var(--sc, min(44px, calc((100vw - 64px) / 9)));
   display: grid;
-  grid-template-columns: repeat(9, var(--sc, 44px));
+  grid-template-columns: repeat(9, var(--key));
   gap: 7px;
-  width: calc(9 * var(--sc, 44px) + 8 * 7px);
+  width: calc(9 * var(--key) + 8 * 7px);
   margin: 0 auto;
 }
 
 @media (max-width: 480px) {
   .pad {
     gap: 5px;
-    width: calc(9 * var(--sc, 44px) + 8 * 5px);
+    width: calc(9 * var(--key) + 8 * 5px);
   }
 }
 
